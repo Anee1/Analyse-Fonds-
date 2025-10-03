@@ -172,7 +172,7 @@ import pandas as pd
 def recap_par_secteur(Action):
     """
     Calcule la valorisation, l'allocation et le rendement par secteur
-    sans utiliser groupby.
+
     
     Action : DataFrame avec colonnes 'SECTEUR', 'Valorisation', 'Montant'
     Retourne un DataFrame récapitulatif formaté pour affichage.
@@ -210,4 +210,90 @@ def recap_par_secteur(Action):
     recap_secteur_affichage['Rendement (%)'] = recap_secteur_affichage['Rendement (%)'].round(2)
 
     return recap_secteur_affichage
+
+
+
+def recap_par_secteur_Action(Action):
+    """
+    Calcule la valorisation, l'allocation et le rendement par secteur
+    Action : DataFrame avec colonnes 'SECTEUR', 'Valorisation', 'Montant'
+    Retourne un DataFrame récapitulatif formaté pour affichage.
+
+    """
+    
+
+    recap_data = []
+
+    actif_total = Action['Valorisation'].sum()  # Total général
+
+    for titre in Action['Titre'].unique():
+        # Filtrer les lignes du secteur
+        mask = Action['Titre'] == titre
+        val_Action = Action.loc[mask, 'Valorisation'].sum()
+        montant_Action = Action.loc[mask, 'Montant'].sum()
+        allocation = val_Action / actif_total * 100
+        rendement = (val_Action / montant_Action - 1) * 100
+
+        recap_data.append({
+            'Titre': titre,
+            'Valorisation': val_Action,
+            'Montant initial': montant_Action,
+            'Allocation (%)': allocation,
+            'Rendement (%)': rendement
+        })
+
+    # Créer le DataFrame récapitulatif
+    recap_Action = pd.DataFrame(recap_data)
+
+    # Formater pour affichage
+    recap_Action_affichage = recap_Action.copy()
+    recap_Action_affichage['Valorisation'] = recap_Action_affichage['Valorisation'].apply(lambda x: f"{x:,.0f}".replace(",", " "))
+    recap_Action_affichage['Montant initial'] = recap_Action_affichage['Montant initial'].apply(lambda x: f"{x:,.0f}".replace(",", " "))
+    recap_Action_affichage['Allocation (%)'] = recap_Action_affichage['Allocation (%)'].round(2)
+    recap_Action_affichage['Rendement (%)'] = recap_Action_affichage['Rendement (%)'].round(2)
+
+    return recap_Action_affichage
+
+
+
+def get_Sapphir_poids(data):
+
+    Montant_T = data['Montant'].sum()
+    Poids = data['Montant'] / Montant_T
+    data['Poids'] = Poids
+
+    return data[['Titre', 'SYMBOLES', 'Poids']]
+
+
+
+def get_Sapphir_metrics(data, Action):
+
+    rendement = pd.DataFrame()
+
+    data_titre = pd.DataFrame()
+
+
+    cols_to_convert = [col for col in Action.columns if col not in ['date', 'symbole']]
+    Action[cols_to_convert] = Action[cols_to_convert].apply(pd.to_numeric, errors='coerce')
+    Action = Action.sort_values(by="date")
+
+    for titre in data['SYMBOLES'].unique():
+
+        df_titre = Action[Action['symbole'] == titre].sort_values(by='date')
+        df_titre['date'] = pd.to_datetime(df_titre['date'], dayfirst=True)
+        df_titre=  df_titre.set_index('date')
+
+        data_titre[titre] = df_titre['cloture'].astype(float)
+
+        data_titre.fillna(method='ffill', inplace=True)
+
+        #dat.dropna(inplace=True)
+
+
+
+        rendement[titre] = df_titre['cloture'].pct_change()
+
+    return  data_titre #rendement
+
+
 

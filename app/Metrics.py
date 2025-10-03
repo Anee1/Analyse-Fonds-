@@ -4,7 +4,7 @@ import datetime
 
 
 
-def stat(titres, rf=0.0, seuil=0.01):
+def stat(titres, rf=0.065, seuil=0.01):
     """
     prices: pd.Series ou liste des prix
     risk_free_rate: taux sans risque annuel (ex: 0.02 pour 2%)
@@ -19,6 +19,8 @@ def stat(titres, rf=0.0, seuil=0.01):
     
     rendement_moyen = returns.mean()
 
+    rendement_periode = (titre.iloc[-1] / titre.iloc[0]) - 1
+
     volatilite = returns.std()
 
     sharpe_ratio = (rendement_moyen - rf/252) / volatilite if volatilite != 0 else np.nan
@@ -26,7 +28,7 @@ def stat(titres, rf=0.0, seuil=0.01):
     # Proba que le rendement soit supérieur au seuil
     proba_sup_seuil = (returns > seuil).mean()
     
-    return returns, rendement_moyen, volatilite, sharpe_ratio, proba_sup_seuil,titre
+    return returns,  rendement_periode, volatilite, sharpe_ratio, proba_sup_seuil,titre
 
 
 def get_stat_transaction(titres):
