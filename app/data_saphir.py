@@ -7,7 +7,6 @@ import openpyxl
 
 
 
-
 def saphir_Action(Cours, secteur, Action, dateC):
     Action.fillna(0, inplace=True)
 
@@ -287,13 +286,11 @@ def get_Sapphir_metrics(data, Action):
 
         data_titre.fillna(method='ffill', inplace=True)
 
-        #dat.dropna(inplace=True)
-
-
-
         rendement[titre] = df_titre['cloture'].pct_change()
 
-    return  data_titre #rendement
+    rendement.dropna(how='any', inplace=True)
+
+    return rendement.index()
 
 
 

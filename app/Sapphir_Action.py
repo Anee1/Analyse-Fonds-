@@ -1,8 +1,8 @@
 import streamlit as st 
 import pandas as pd 
-from data_saphir import recap_par_secteur, recap_par_secteur_Action,saphir_Action, get_Sapphir_poids, get_Sapphir_metrics     
+from data_saphir import recap_par_secteur, recap_par_secteur_Action,saphir_Action, get_Sapphir_poids, get_Sapphir_metrics
 import plotly.express as px
-from Metrics import stat
+from Metrics import stat, VaR_historique,volatilite_portefeuille
 
 
 
@@ -22,43 +22,77 @@ def resume_Action():
     
     with st.expander("⚙️ Configuration des paramtres"):
 
-        #(col1,) = st.columns([1])
-        dateC = st.date_input("Date", value=pd.to_datetime('19-09-2025', dayfirst=True))
-
-    Titre_Action = saphir_Action(Cours, secteur, Action, dateC)
-    Secteur = recap_par_secteur(Titre_Action )
+        (col1,Col2) = st.columns([1,1])
+        dateC = col1.date_input("Date", value=pd.to_datetime('19-09-2025', dayfirst=True))
+        niveau_confiance = Col2.number_input('Niveau de confiance', min_value = 0.0 , max_value= 1.0, value= 0.95, step= 0.01 )
+    
+    Titre_Action = saphir_Action(Cours, secteur, Action, dateC)        
+    Secteur = recap_par_secteur(Titre_Action)
     Secteur_Action = Secteur['SECTEUR'].unique()
 
     poids = get_Sapphir_poids(Titre_Action)
+    rendement_portefeuille = get_Sapphir_metrics(Titre_Action, Cours)
+    VaR = VaR_historique(rendement_portefeuille, poids, niveau_confiance=0.95)
+    vol = volatilite_portefeuille(rendement_portefeuille, poids)
+    Montant_Var = (Titre_Action ['Valorisation'].astype(float).sum() * VaR)
+    Montant_Var = f"{Montant_Var:,.2f}"
 
+    rendement_Action = Titre_Action['Valorisation'].astype(float).sum() / Titre_Action['Montant'].astype(float).sum() -1
 
+    Valorisation = Titre_Action['Valorisation'].astype(float).sum()
 
     if st.button("Lancer"):
 
         fig1 = px.pie(Secteur, names='SECTEUR', values='Allocation (%)', title="Répartition par Secteur")
         st.dataframe(Secteur)
         st.plotly_chart(fig1, use_container_width=True)
-        st.dataframe(get_Sapphir_metrics(Titre_Action, Cours), use_container_width=True)
- 
 
+        col1, col2, col3 , col4= st.columns([1, 1 , 1,1])
+
+        col1.metric("Valorisation" , f"{Valorisation:.2f}")
+        col2.metric("Value at Risque",Montant_Var)
+        col3.metric("Volatilité" , f"{vol*100:.2f}%")
+        col4.metric("Rendement ", f"{rendement_Action *100:.2f}%")
+
+        #st.dataframe(get_Sapphir_metrics(Titre_Action, Cours), use_container_width=True)
+        #st.dataframe(poids, use_container_width=True)
+
+   
     choix = st.selectbox("Choisir un secteur", Secteur_Action, key="secteur_action")
 
     Action_du_secteur = Titre_Action[Titre_Action['SECTEUR'] == choix]
 
-    if st.checkbox("Afficher le tableau"):
-        st.dataframe(Action_du_secteur, use_container_width=True)
+    rende_secteur = get_Sapphir_metrics(Action_du_secteur, Cours)
+    poids_secteur = get_Sapphir_poids(Action_du_secteur)
+
+    VaR_secteur = VaR_historique(rendement_portefeuille, poids, niveau_confiance=0.95)
+    vol_secteur = volatilite_portefeuille(rendement_portefeuille, poids)
+
+    Montant_Var_secteur = (Action_du_secteur ['Valorisation'].astype(float).sum() * VaR)
+    Montant_Var_secteur = f"{Montant_Var_secteur:,.2f}"
     
     Action_du_secteur_0 = recap_par_secteur_Action(Action_du_secteur)
 
 
     Actions_sg_par_sectur = Action_du_secteur['Valorisation'].astype(float).sum()
-    st.metric(f"Valorisation totale des titres du secteur {choix} (FCFA)", f"{Actions_sg_par_sectur:,.0f}".replace(",", " "))
+    
+
+    rendement_secteur = Actions_sg_par_sectur /  Action_du_secteur['Montant'].astype(float).sum() -1
+
+    col1, col2, col3 , col4= st.columns([1, 1 , 1,1])
+
+    col1.metric(f"Valorisation {choix} (FCFA)", f"{Actions_sg_par_sectur:,.0f}".replace(",", " "))
+    col2.metric("Rendement",f"{rendement_secteur*100:.2f}%")
+    col3.metric("Value at Risk Secteur",Montant_Var_secteur)
+    col4.metric("Volatilité du secteur",f"{vol_secteur*100:.2f}%")
 
 
     if st.checkbox("Afficher le tableau récapitulatif"):
         st.dataframe(Action_du_secteur_0, use_container_width=True)
     fig2 = px.pie(Action_du_secteur_0, names='Titre', values='Allocation (%)', title="Allocaton par Titre",color='Rendement (%)')
    
+
+
 
     fig3 = px.bar(
             Action_du_secteur_0.sort_values('Rendement (%)', ascending=True),

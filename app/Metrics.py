@@ -174,3 +174,47 @@ def rendement_jours(df):
      df_jours = pd.DataFrame(jours)
      df_jours = df_jours.set_index('date')
      return df_jours.sort_values(by='Rendement_jour', ascending=False)
+
+
+def VaR_historique(returns_portefeuille, poids_titre, niveau_confiance=0.95):
+
+    """
+    Calcule la Value at Risk (VaR) historique pour le portefeuiille.
+
+    Args:
+        returns (pd.DataFrame): DataFrame des rendements quotidiens.
+        poids (list): Liste des poids des titres dans le portefeuille.
+        niveau_confiance (float): Niveau de confiance pour la VaR (par défaut 0.95).
+
+    Returns:
+        float: VaR historique.
+    """
+    returns_portefeuille = returns_portefeuille.dropna()
+    poids_titre = np.array(poids_titre['Poids'])
+    # Calcul des rendements du portefeuille
+    returns_portefeuille = returns_portefeuille.dot(poids_titre)
+    # Calcul du quantile pour le niveau de confiance spécifié
+    var = np.percentile(returns_portefeuille, (1 - niveau_confiance) * len( returns_portefeuille))
+    return var
+
+
+def volatilite_portefeuille(returns_portefeuille, poids_titre,):
+    """
+    Calcule la volatilité d'un portefeuille.
+    
+    Args:
+        prices_df (pd.DataFrame): DataFrame avec les prix ou valorisations des actifs (colonnes = actifs, lignes = dates)
+        poids (list ou np.array): poids du portefeuille (somme = 1)
+        annualiser (bool): si True, retourne la volatilité annualisée
+        
+    Returns:
+        float: volatilité du portefeuille (journalière)
+    """
+    returns_portefeuille = returns_portefeuille.dropna()
+    poids_titre = np.array(poids_titre['Poids'])
+
+    cov_matrix =  returns_portefeuille.cov()
+    
+    vol = np.sqrt(np.dot(poids_titre .T, np.dot(cov_matrix, poids_titre )))
+    
+    return vol
