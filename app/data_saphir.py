@@ -1,4 +1,5 @@
 import pandas as pd 
+#import numpy as np 
 import openpyxl
 
 
@@ -290,7 +291,65 @@ def get_Sapphir_metrics(data, Action):
 
     rendement.dropna(how='any', inplace=True)
 
-    return rendement.index()
+    return rendement
+
+
+def rendement_periode(Titre_action, Cours,date_debut,date_fin):
+    """
+    Calcule le rendement sur la période [date_debut, date_fin] pour chaque titre listé
+    dans `Titre_action['SYMBOLES']` en utilisant la colonne 'cloture' de `Cours`.
+
+    Retourne une pandas.Series indexée par symbole avec le rendement (float) ou NaN
+    si les données sont insuffisantes.
+    """
+
+    # convertir les colonnes numériques
+    cols_to_convert = [col for col in Cours.columns if col not in ['date', 'symbole']]
+    Cours[cols_to_convert] = Cours[cols_to_convert].apply(pd.to_numeric, errors='coerce')
+
+    # normaliser et convertir les bornes de date
+    date_debut = pd.to_datetime(date_debut, dayfirst=True)
+    date_fin = pd.to_datetime(date_fin, dayfirst=True)
+
+    results = {}
+
+    for titre in Titre_action['SYMBOLES'].unique():
+        df_titre = Cours[Cours['symbole'] == titre].copy()
+        if df_titre.empty:
+            results[titre] = float('nan')
+            continue
+
+        df_titre['date'] = pd.to_datetime(df_titre['date'], dayfirst=True)
+        df_titre = df_titre.sort_values(by='date').set_index('date')
+
+        # Sélection par index (datetime)
+        try:
+            cours_action = df_titre.loc[date_debut:date_fin]
+        except Exception:
+            # si le slice échoue pour une raison quelconque
+            cours_action = df_titre[(df_titre.index >= date_debut) & (df_titre.index <= date_fin)]
+
+        # Vérifier qu'on a au moins une valeur 'cloture' en début et fin
+        if cours_action.empty or 'cloture' not in cours_action.columns:
+            results[titre] = float('nan')
+            continue
+
+        # utiliser les premières et dernières valeurs valides de 'cloture'
+        cloture = cours_action['cloture'].dropna()
+        if cloture.empty:
+            results[titre] = float('nan')
+            continue
+
+        start = cloture.iloc[0]
+        end = cloture.iloc[-1]
+
+        if pd.isna(start) or start == 0:
+            results[titre] = float('nan')
+        else:
+            results[titre] = end / start - 1
+
+    # retourner une Series (facile à afficher ou convertir en DataFrame)
+    return pd.DataFrame(results.items(), columns=['Symbole', f'Rendement {date_debut.date()}_{date_fin.date()}'])
 
 
 

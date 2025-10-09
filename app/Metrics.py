@@ -118,10 +118,10 @@ def calcul_rendement_moyen(df):
             # Calcul des rendements quotidiens : (P_t / P_(t-1)) - 1
             prix_debut = df_titre['cloture'].iloc[0]
             prix_fin = df_titre['cloture'].iloc[-1]
-            rendement = (prix_fin - prix_debut) / prix_debut
+            rendement = prix_fin / prix_debut -1         
             rendements.append({
                 'Code_titre': titre,
-                'rendement_moyen': rendement
+                'rendement': rendement
             })
 
         # Création DataFrame résultat
@@ -143,7 +143,7 @@ def calcul_volume_transaction(df):
         
             #calcul du volume moyen
         
-            volume_moyen = df_titre['volume'].mean()
+            volume_moyen = df_titre['volume'].sum()
 
             Volume.append({
                 'Code_titre': titre,

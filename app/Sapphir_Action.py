@@ -1,6 +1,6 @@
 import streamlit as st 
 import pandas as pd 
-from data_saphir import recap_par_secteur, recap_par_secteur_Action,saphir_Action, get_Sapphir_poids, get_Sapphir_metrics
+from data_saphir import recap_par_secteur, recap_par_secteur_Action,saphir_Action, get_Sapphir_poids, get_Sapphir_metrics,rendement_periode
 import plotly.express as px
 from Metrics import stat, VaR_historique,volatilite_portefeuille
 
@@ -22,7 +22,7 @@ def resume_Action():
     
     with st.expander("⚙️ Configuration des paramtres"):
 
-        (col1,Col2) = st.columns([1,1])
+        col1,Col2 = st.columns([1,1])
         dateC = col1.date_input("Date", value=pd.to_datetime('19-09-2025', dayfirst=True))
         niveau_confiance = Col2.number_input('Niveau de confiance', min_value = 0.0 , max_value= 1.0, value= 0.95, step= 0.01 )
     
@@ -45,6 +45,8 @@ def resume_Action():
 
         fig1 = px.pie(Secteur, names='SECTEUR', values='Allocation (%)', title="Répartition par Secteur")
         st.dataframe(Secteur)
+        st.dataframe(Titre_Action)
+        st.dataframe(Cours)
         st.plotly_chart(fig1, use_container_width=True)
 
         col1, col2, col3 , col4= st.columns([1, 1 , 1,1])
@@ -162,3 +164,7 @@ def resume_Action():
     col2.metric("Volatilité", f"{stats[2]:.2f}")
     col2.metric("Sharpe Ratio", f"{stats[3]:.2f}")
     col2.metric(f"Probabilité rendement > {seuil}", f"{stats[4]:.4f}")
+
+    Tableau = rendement_periode(Titre_Action, Cours,date_debut,date_fin)
+
+    st.dataframe(Tableau)

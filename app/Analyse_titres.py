@@ -39,7 +39,7 @@ def afficher_onglet2():
         st.write("### Metriques de performance")
 
         col1, col2, col3, col4= st.columns([1, 1, 1,1])
-        col1.metric("Rendement moyen", f"{titres_data[1]:.2%}")
+        col1.metric("Rendement", f"{titres_data[1]:.2%}")
         col2.metric("Volatilité", f"{titres_data[2]:.2%}")
         col3.metric("Sharpe Ratio", f"{titres_data[3]:.2f}")
         col4.metric(f"Probabilité > {seuil}", f"{titres_data[4]:.4%}")

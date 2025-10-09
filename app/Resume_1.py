@@ -21,19 +21,22 @@ def afficher_onglet1():
         
         rendement = calcul_rendement_moyen(data.get_data_total(mois=moi))
         Volumes = calcul_volume_transaction(data.get_data_total(mois=moi))
+        rendement = rendement.sort_values('rendement',ascending= False)
 
 
     # Créer le graphique à barres interactif Rendement moyen
         fig = px.bar(
-            rendement.head(top_n).sort_values('rendement_moyen', ascending=True),
+            rendement.head(top_n).sort_values('rendement', ascending=True),
             y='Code_titre',
-            x='rendement_moyen',
-            title=f"Top {top_n} titres par rendement moyen",
-            labels={'titre': 'Titre', 'rendement_moyen': 'Rendement moyen'},
-            color='rendement_moyen',
+            x='rendement',
+            title=f"Top {top_n} titres par rendement",
+            labels={'titre': 'Titre', 'rendement': 'Rendement Periodique'},
+            color='rendement',
             color_continuous_scale='Viridis',
-             orientation='h'
+            orientation='h',
+            text='rendement'
         )
+        fig.update_traces(texttemplate='%{text:.2%}', textposition='inside')
 
 
     # Créer le graphique à barres interactif Volume moyen
@@ -45,7 +48,8 @@ def afficher_onglet1():
             labels={'titre': 'Titre', 'Volume_moyen': 'Volume moyen'},
             color='Volume_moyen',
             color_continuous_scale='Viridis',
-             orientation='h'
+             orientation='h',
+             text = 'Volume_moyen'
         )
 
         col1.plotly_chart(fig, use_container_width=True)
