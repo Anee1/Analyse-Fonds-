@@ -4,7 +4,7 @@ import streamlit as st
 
 
 def get_symbols(): 
-    data = pd.read_csv(r'C:/Users/marce/OneDrive/Desktop/glo_Dossier/Analyse/data_Action.csv',sep = ';')
+    data = pd.read_csv(r'C:/Users/marce/Desktop/Analyse-Fonds-/data_Action.csv',sep = ';')
 
     return data['symbole'].unique()
 '''
@@ -16,7 +16,7 @@ def get_data(titre):
 '''
 
 def get_data(titre, mois=12):
-    data = pd.read_csv(r'C:/Users/marce/OneDrive/Desktop/glo_Dossier/Analyse/data_Action.csv',sep = ';')
+    data = pd.read_csv(r'C:/Users/marce/Desktop/Analyse-Fonds-/data_Action.csv',sep = ';')
 
     Titres = data[data['symbole'] == titre]
     if mois is not None:
@@ -32,7 +32,7 @@ def get_data(titre, mois=12):
 
 
 def get_data_total(mois=12):
-    data = pd.read_csv(r'C:/Users/marce/OneDrive/Desktop/glo_Dossier/Analyse/data_Action.csv',sep = ';')
+    data = pd.read_csv(r'C:/Users/marce/Desktop/Analyse-Fonds-/data_Action.csv',sep = ';')
     if mois is not None:
         # Conversion de la colonne date en datetime
         data['date'] = pd.to_datetime(data['date'], dayfirst=True)

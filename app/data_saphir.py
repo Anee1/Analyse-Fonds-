@@ -352,4 +352,3 @@ def rendement_periode(Titre_action, Cours,date_debut,date_fin):
     return pd.DataFrame(results.items(), columns=['Symbole', f'Rendement {date_debut.date()}_{date_fin.date()}'])
 
 
-

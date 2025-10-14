@@ -1,6 +1,6 @@
 import streamlit as st 
 import pandas as pd 
-from data_saphir import get_allocation , saphir_Banque, saphir_obligation, saphir_Action, get_actif_sous_gestion
+from data_saphir import get_allocation, recap_par_secteur , saphir_Banque, saphir_obligation, saphir_Action, get_actif_sous_gestion
 
 
 
@@ -9,10 +9,9 @@ from data_saphir import get_allocation , saphir_Banque, saphir_obligation, saphi
 
 def resume_saphir():
     
-    all_data = pd.read_excel(r'C:/Users/marce/OneDrive/Desktop/glo_Dossier/Analyse/Classeur1.xlsx', sheet_name=None)
-    secteur = pd.read_csv(r'C:/Users/marce/OneDrive/Desktop/glo_Dossier/Analyse/Actions _BRVM.csv', sep=';', encoding='latin1')
-    Cours = pd.read_csv(r'C:/Users/marce/OneDrive/Desktop/glo_Dossier/Analyse/data_Action.csv', sep=';', encoding='latin1')
-
+    all_data = pd.read_excel(r'C:/Users/marce/Desktop/Analyse-Fonds-/Classeur1.xlsx', sheet_name=None)
+    secteur = pd.read_csv(r'C:/Users/marce/Desktop/Analyse-Fonds-/Actions _BRVM.csv', sep=';', encoding='latin1')
+    Cours = pd.read_csv(r'C:/Users/marce/Desktop/Analyse-Fonds-/data_Action.csv', sep=';', encoding='latin1')
 
     Action= all_data['Action']
     Banque = all_data['Banque']
@@ -53,13 +52,29 @@ def resume_saphir():
         col2.metric("Allocation Obligation cible (%)", f"{allocation_cible['Obligation']:.2f} %")
         col2.metric("Allocation Liquidité cible (%)", f"{allocation_cible['Liquidité']:.2f} %")
         st.dataframe(titres_data, use_container_width=True)
-        st.divider()
 
 
         st.divider()
 
-        
+        Titre_Action = saphir_Action(Cours, secteur, Action, dateC)        
+        Secteur = recap_par_secteur(Titre_Action)
+        performance_action = Secteur['Valorisation'].astype(str).str.replace(' ', '').astype(float).sum() / Secteur['Montant initial'].astype(str).str.replace(' ', '').astype(float).sum() -1
+        plus_ou_moins_Action = Secteur['Valorisation'].astype(str).str.replace(' ', '').astype(float).sum() - Secteur['Montant initial'].astype(str).str.replace(' ', '').astype(float).sum()
+        plus_ou_moins_Obligation = Titre_Obligation['Valorisation'].astype(str).str.replace(' ', '').astype(float).sum() - obligation['Cours'] * obligation['Quantité']
+        performance_obligation = Titre_Obligation['Valorisation'].astype(str).str.replace(' ', '').astype(float).sum() / obligation['Cours'] * obligation['Quantité']
 
+        st.divider()  
+
+        st.dataframe(Secteur)
+        st.dataframe(obligation)
+
+        st.write("### Détail par classe d'actifs") 
+
+        col1, col2 = st.columns([1, 1])
+        col1.metric("Performance Action (%)", f"{performance_action:.2f} %")
+        col1.metric("Plus ou Moins Action (FCFA)", f"{plus_ou_moins_Action:,.0f}".replace(",", " "))
+        col2.metric("Performance Obligation (%)", f"{performance_obligation:.2f} %")
+        col2.metric("Plus ou Moins Obligation (FCFA)", f"{plus_ou_moins_Obligation:,.0f}".replace(",", " "))
 
 
 

@@ -8,9 +8,10 @@ from Metrics import stat, VaR_historique,volatilite_portefeuille
 
 def resume_Action():
     
-    all_data = pd.read_excel(r'C:/Users/marce/OneDrive/Desktop/glo_Dossier/Analyse/Classeur1.xlsx', sheet_name=None)
-    secteur = pd.read_csv(r'C:/Users/marce/OneDrive/Desktop/glo_Dossier/Analyse/Actions _BRVM.csv', sep=';', encoding='latin1')
-    Cours = pd.read_csv(r'C:/Users/marce/OneDrive/Desktop/glo_Dossier/Analyse/data_Action.csv', sep=';', encoding='latin1')
+    all_data = pd.read_excel(r'C:/Users/marce/Desktop/Analyse-Fonds-/Classeur1.xlsx', sheet_name=None)
+    secteur = pd.read_csv(r'C:/Users/marce/Desktop/Analyse-Fonds-/Actions _BRVM.csv', sep=';', encoding='latin1')
+    Cours = pd.read_csv(r'C:/Users/marce/Desktop/Analyse-Fonds-/data_Action.csv', sep=';', encoding='latin1')
+
 
 
     Action= all_data['Action']
@@ -45,8 +46,8 @@ def resume_Action():
 
         fig1 = px.pie(Secteur, names='SECTEUR', values='Allocation (%)', title="Répartition par Secteur")
         st.dataframe(Secteur)
-        st.dataframe(Titre_Action)
-        st.dataframe(Cours)
+        #st.dataframe(Titre_Action)
+        #st.dataframe(Cours)
         st.plotly_chart(fig1, use_container_width=True)
 
         col1, col2, col3 , col4= st.columns([1, 1 , 1,1])

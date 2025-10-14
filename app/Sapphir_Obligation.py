@@ -1,11 +1,13 @@
 import pandas as pd 
 import streamlit as st
 from data_saphir import saphir_obligation
+from Metrics_Obli import repartission_obligation
+import plotly.express as px
 
 def resume_Obligation():
     
-    all_data = pd.read_excel(r'C:/Users/marce/OneDrive/Desktop/glo_Dossier/Analyse/Classeur1.xlsx', sheet_name=None)
-    
+    all_data = pd.read_excel(r'C:/Users/marce/Desktop/Analyse-Fonds-/Classeur1.xlsx', sheet_name=None)
+
 
     obligation = all_data['Obligations']
     
@@ -22,11 +24,20 @@ def resume_Obligation():
     obligation = obligation.dropna()
 
     obligation_ = saphir_obligation(obligation,date_evalution)
-    #obligation_fil = obligation_[['Titre','Quantité','Cours','Valorisation','Taux ','interets_total','periodicite', 'date_echeance']]
+    obligation_fil = obligation_[['Code','Titre','Quantité','Cours','Valorisation','Taux ','interets_total','periodicite ', 'date_echeance']]
 
 
-    st.dataframe(obligation ) 
+    st.dataframe(obligation_fil , use_container_width=True) 
+
+    col1, col2 = st.columns([1,1]) 
+    col1.metric("Valorisation Totale", f"{obligation_fil['Valorisation'].sum():,.0f} FCFA")
+    col2.metric("Interets", f"{(obligation_fil['interets_total'].sum()):,.0f} FCFA")
+
+    composition_emetteur = repartission_obligation(obligation_fil)
+
+    fig1 = px.pie(composition_emetteur, names=composition_emetteur.index, values=composition_emetteur.values, title="Répartition par Émetteur")
+
+    st.plotly_chart(fig1)
 
 
-        
-    
+    #st.dataframe(obligation_, )

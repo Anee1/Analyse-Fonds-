@@ -61,6 +61,7 @@ def afficher_onglet1():
         rendement = rendement_jours(data.get_data_total(mois=1))
         st.dataframe(rendement)
         
+        
     
 
 
