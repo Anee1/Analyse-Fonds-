@@ -12,15 +12,16 @@ def afficher_onglet2():
     """
     st.title("📈 Analyse des Titres (Actions) BRVM")
 
-    with st.expander("⚙️ Configuration des paramtres"):
+    with st.expander("⚙️ Configuration des parametres"):
         col1, col2, col3, col4 = st.columns([1, 1, 1,1])
 
         titres = col1.selectbox("Selectionné un titre", data.get_symbols())
         rf = col2.number_input("Taux sans risque", min_value=0.0, max_value=1.0, value=0.035, step=0.01)
         seuil = col3.number_input("Seuil de rendement", min_value=0.0, max_value=1.0, value=0.01, step=0.01)
         mois = col4.number_input("Nombre de mois", min_value=1, max_value=100, value=12, step=1)
-    
-    if st.button("Lancer l'analyse"):
+
+    st.markdown("### ⚙️ Lancer l'analyse")
+    if st.button("🚀 Exécuter l'analyse", use_container_width=True):
         titres_data = Metrics.stat(data.get_data(titres, mois=mois), rf, seuil)
 
         st.write("### Visualisation des données")

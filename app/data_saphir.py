@@ -41,24 +41,45 @@ def saphir_Action(Cours, secteur, Action, dateC):
 
 
 def saphir_obligation(obligation, dateC):
-
+    # --- Nettoyage ---
+    obligation = obligation.copy()
+    obligation.rename(columns=lambda x: x.strip(), inplace=True)
     obligation.fillna(0, inplace=True)
 
-    #Remplacer les NA par 0
-    obligation.fillna(0, inplace=True)
+    # --- Conversion des dates ---
+    obligation['date_emission'] = pd.to_datetime(obligation['date_emission'], dayfirst=True)  # date d'émission
+    obligation['date_echeance'] = pd.to_datetime(obligation['date_echeance'], dayfirst=True)
+    obligation['date_acquision'] = pd.to_datetime(obligation['date_acquision'], dayfirst=True)
+    date_eval = pd.to_datetime(dateC, dayfirst=True)
 
-    # S'assurer que la colonne 'date' est bien en datetime
-    obligation['date'] = pd.to_datetime(obligation['date'], dayfirst=True)
-    # Définir la date d'évaluation
-    date_evaluation = pd.to_datetime(dateC, dayfirst=True)
-    # Calcul des intérêts courus pour chaque obligation (vectorisé)
-    interets = obligation['Cours'] * obligation['Taux '] * (date_evaluation - obligation['date']).dt.days / 365
-    obligation['interets_total'] = interets * obligation['Quantité']
-    # Valorisation totale de chaque obligation (vectorisé)
-    obligation['Valorisation'] = obligation['Cours'] * obligation['Quantité'] + obligation['interets_total']
-    
-    return obligation
+    # --- Calcul des jours courus (base annuelle) ---
+    obligation['jours_courus'] = (date_eval - obligation['date_acquision']).dt.days % 365
 
+    # --- Intérêts courus ---
+    obligation['interets_courus'] = (
+        obligation['Cours'] * obligation['Taux'] * obligation['jours_courus'] / 365
+    ) * obligation['Quantité']
+
+    # --- Valorisation ---
+    obligation['Valorisation'] = obligation['Cours'] * obligation['Quantité'] + obligation['interets_courus']
+
+    # --- Performance ---
+    obligation['Montant_initial'] = obligation['Quantité'] * obligation['CMP']
+    obligation['Plus_Moins_Value'] = obligation['Valorisation'] - obligation['Montant_initial']
+    obligation['Performance_%'] = (obligation['Plus_Moins_Value'] / obligation['Montant_initial']) * 100
+
+    # --- Exclure les obligations échues ---
+    obligation = obligation[obligation['date_echeance'] > date_eval]
+
+    # --- Résumé global ---
+    resume = pd.DataFrame({
+        'Valorisation_totale': [obligation['Valorisation'].sum()],
+        'Plus_Moins_Value_totale': [obligation['Plus_Moins_Value'].sum()],
+        'Performance_moyenne_%': [obligation['Performance_%'].mean()]
+    })
+
+    return obligation, resume
+ 
 
 
 def saphir_Banque(Banque):

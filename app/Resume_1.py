@@ -15,7 +15,8 @@ def afficher_onglet1():
 
 
 
-    if st.button("Lancer"):
+    #st.markdown("### ⚙️ Lancer l'analyse")
+    if st.button("🚀 Exécuter ", use_container_width=True):
         st.write("### Liste des top Titres")
         col1, col2 = st.columns([1.5, 1.5])
         

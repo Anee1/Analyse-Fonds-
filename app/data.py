@@ -2,48 +2,41 @@
 import pandas as pd
 import streamlit as st
 
+DATA_FILE = 'data_Action.csv'
 
-def get_symbols(): 
-    data = pd.read_csv(r'C:/Users/marce/Desktop/Analyse-Fonds-/data_Action.csv',sep = ';')
-
+def get_symbols():
+    """
+    Retourne la liste des symboles uniques dans le fichier data_Action.csv
+    """
+    data = pd.read_csv(DATA_FILE, sep=';')
     return data['symbole'].unique()
-'''
-def get_data(titre):
-    df = pd.read_sql("SELECT * FROM cotations", con=db.conn)
-    # Récupérer la data d'un titre spécifique
-    Titres = df[df['symbole'] == titre]
-    return Titres
-'''
+
+def _load_data(mois=None):
+    """
+    Charge les données depuis CSV et filtre par mois si nécessaire.
+    """
+    data = pd.read_csv(DATA_FILE, sep=';')
+    data['date'] = pd.to_datetime(data['date'], dayfirst=True)
+
+    if mois is not None:
+        date_limite = pd.Timestamp.today() - pd.DateOffset(months=mois)
+        data = data[data['date'] >= date_limite]
+
+    # Conversion sécurisée des colonnes numériques
+    cols_to_convert = [c for c in data.columns if c not in ['date', 'symbole']]
+    data[cols_to_convert] = data[cols_to_convert].apply(pd.to_numeric, errors='coerce')
+
+    return data.sort_values('date')
 
 def get_data(titre, mois=12):
-    data = pd.read_csv(r'C:/Users/marce/Desktop/Analyse-Fonds-/data_Action.csv',sep = ';')
-
-    Titres = data[data['symbole'] == titre]
-    if mois is not None:
-        # Conversion de la colonne date en datetime
-        Titres['date'] = pd.to_datetime(Titres['date'], dayfirst=True)
-        date_limite = pd.Timestamp.today() - pd.DateOffset(months=mois)
-        Titres = Titres[Titres['date'] >= date_limite]
-    # Conversion des autres colonnes en numérique
-    cols_to_convert = [col for col in Titres.columns if col not in ['date', 'symbole']]
-    Titres[cols_to_convert] = Titres[cols_to_convert].apply(pd.to_numeric, errors='coerce')
-    Titres = Titres.sort_values(by="date")
-    return Titres
-
+    """
+    Retourne les données filtrées pour un titre spécifique et sur les derniers 'mois'.
+    """
+    data = _load_data(mois)
+    return data[data['symbole'] == titre]
 
 def get_data_total(mois=12):
-    data = pd.read_csv(r'C:/Users/marce/Desktop/Analyse-Fonds-/data_Action.csv',sep = ';')
-    if mois is not None:
-        # Conversion de la colonne date en datetime
-        data['date'] = pd.to_datetime(data['date'], dayfirst=True)
-        date_limite = pd.Timestamp.today() - pd.DateOffset(months=mois)
-        Titres = data[data['date'] >= date_limite]
-    else:
-        Titres = data
-    # Conversion des autres colonnes en numérique
-    cols_to_convert = [col for col in Titres.columns if col not in ['date', 'symbole']]
-    Titres[cols_to_convert] = Titres[cols_to_convert].apply(pd.to_numeric, errors='coerce')
-    Titres = Titres.sort_values(by="date")
-    return Titres
-
-
+    """
+    Retourne toutes les données filtrées sur les derniers 'mois'.
+    """
+    return _load_data(mois)

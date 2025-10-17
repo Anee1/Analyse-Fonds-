@@ -3,13 +3,41 @@ from Saphir import resume_saphir
 from Sapphir_Action import resume_Action
 from Sapphir_Obligation import resume_Obligation
 
-st.title("💎 FCP UNITED CAPITAL. SAPPHIRE- Gestion de Fonds")
+# --- Configuration générale de la page ---
+st.set_page_config(
+    page_title="FCP UNITED CAPITAL SAPPHIRE",
+    page_icon="💎",
+    layout="wide",
+)
 
-(tab1,tab2,tab3)= st.tabs(["Général","Action", "Obligation"])
+# --- En-tête ---
+st.title("💎 FCP UNITED CAPITAL SAPPHIRE – Gestion de Fonds")
 
-with tab1:
+st.markdown(
+    """
+    <div style='color: #555; font-size: 15px; margin-bottom: 1.5rem;'>
+        Tableau de bord interactif pour le suivi et l'analyse du fonds <b>SAPPHIRE</b>.<br>
+        Consultez la valorisation globale, la performance des actions et des obligations du portefeuille.
+    </div>
+    """,
+    unsafe_allow_html=True,
+)
+
+# --- Tabs principaux ---
+tab_general, tab_action, tab_obligation = st.tabs(["📊 Général", "📈 Actions", "💰 Obligations"])
+
+with tab_general:
+    st.subheader("Vue d’ensemble du fonds")
+    st.divider()
     resume_saphir()
-with tab2:
+
+with tab_action:
+    st.subheader("Analyse du portefeuille Actions")
+    st.divider()
     resume_Action()
-with tab3:
+
+with tab_obligation:
+    st.subheader("Analyse du portefeuille Obligations")
+    st.divider()
     resume_Obligation()
+
