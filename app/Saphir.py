@@ -12,9 +12,9 @@ from data_saphir import (
 
 def resume_saphir():
     # --- Chargement des données ---
-    all_data = pd.read_excel('Classeur1.xlsx', sheet_name=None)
-    secteur = pd.read_csv('Actions _BRVM.csv', sep=';', encoding='latin1')
-    cours = pd.read_csv('data_Action.csv', sep=';', encoding='latin1')
+    all_data = pd.read_excel('data/Classeur1.xlsx', sheet_name=None)
+    secteur = pd.read_csv('data/Actions _BRVM.csv', sep=';', encoding='latin1')
+    cours = pd.read_csv('data/data_Action.csv', sep=';', encoding='latin1')
 
     Action = all_data['Action']
     Banque = all_data['Banque']

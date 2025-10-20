@@ -10,7 +10,7 @@ def resume_Obligation():
     
     # --- Chargement des données ---
     try:
-        all_data = pd.read_excel("Classeur1.xlsx", sheet_name=None)
+        all_data = pd.read_excel("data/Classeur1.xlsx", sheet_name=None)
         obligations = all_data.get("Obligations", pd.DataFrame())
     except Exception as e:
         st.error(f"Erreur lors du chargement du fichier : {e}")

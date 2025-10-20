@@ -2,7 +2,7 @@
 import pandas as pd
 import streamlit as st
 
-DATA_FILE = 'data_Action.csv'
+DATA_FILE = 'data/data_Action.csv'
 
 def get_symbols():
     """

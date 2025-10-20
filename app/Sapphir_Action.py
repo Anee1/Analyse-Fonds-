@@ -10,9 +10,9 @@ from Metrics import stat, VaR_historique, volatilite_portefeuille
 
 @st.cache_data
 def load_data():
-    all_data = pd.read_excel('Classeur1.xlsx', sheet_name=None)
-    secteur = pd.read_csv('Actions _BRVM.csv', sep=';', encoding='latin1')
-    cours = pd.read_csv('data_Action.csv', sep=';', encoding='latin1')
+    all_data = pd.read_excel('data/Classeur1.xlsx', sheet_name=None)
+    secteur = pd.read_csv('data/Actions _BRVM.csv', sep=';', encoding='latin1')
+    cours = pd.read_csv('data/data_Action.csv', sep=';', encoding='latin1')
     return all_data['Action'], secteur, cours
 
 

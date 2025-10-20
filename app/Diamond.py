@@ -10,7 +10,7 @@ def resume_Diamond():
     
     # --- Chargement des données ---
     try:
-        all_data = pd.read_excel("Portefeuille DIAMOND 26092025.xlsx", sheet_name=None)
+        all_data = pd.read_excel("data/Portefeuille DIAMOND 26092025.xlsx", sheet_name=None)
         obligations = all_data.get("Obligation", pd.DataFrame())
     except Exception as e:
         st.error(f"Erreur lors du chargement du fichier : {e}")
