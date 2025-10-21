@@ -14,8 +14,9 @@ st.title("📊 Analyse des Titres BRVM")
 
 st.markdown(
     """
+    
     <div style='color: #555; font-size:15px; margin-bottom:1.5rem;'>
-        Tableau de bord interactif pour explorer la performance et les indicateurs clés des titres cotés à la BRVM.
+        Tableau de bord interactif pour explorer la performance et les indicateurs clés des titres cotés à la <b>BRVM</b>.
     </div>
     """,
     unsafe_allow_html=True,

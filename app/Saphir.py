@@ -10,6 +10,8 @@ from data_saphir import (
     get_actif_sous_gestion
 )
 
+from datetime import date
+
 def resume_saphir():
     # --- Chargement des données ---
     all_data = pd.read_excel('data/Classeur1.xlsx', sheet_name=None)
@@ -18,14 +20,16 @@ def resume_saphir():
 
     Action = all_data['Action']
     Banque = all_data['Banque']
-    obligation = all_data['Obligations'].dropna()
+    obligation = all_data['Obligations'].fillna(0)
+    aujourd_hui = date.today()
 
     # --- Configuration des paramètres ---
     with st.expander("⚙️ Configuration des paramètres"):
         col1, col2, col3, col4 = st.columns(4)
         dateC = col1.date_input(
             "Date d'évaluation",
-            value=pd.to_datetime('19-09-2025', dayfirst=True)
+
+            value=pd.to_datetime(aujourd_hui, dayfirst=True)
         )
         ActionPoids = col2.number_input(
             "Allocation cible Action (%)", min_value=0.0, value=40.0, step=0.1, format="%.2f"
@@ -50,13 +54,14 @@ def resume_saphir():
         Titre_Obligation, df_resume = saphir_obligation(obligation, dateC)
 
         titres_data = get_allocation(Titre_Action, liquidite, Titre_Obligation, allocation_cible)
+
         actifs_sous_gestion = get_actif_sous_gestion(Titre_Action, liquidite, Titre_Obligation)
 
         # --- Performance Action ---
         Secteur = recap_par_secteur(Titre_Action)
         valorisation = Secteur['Valorisation'].astype(str).str.replace(' ', '').astype(float)
         montant_init = Secteur['Montant initial'].astype(str).str.replace(' ', '').astype(float)
-        performance_action = valorisation.sum() / montant_init.sum() - 1
+        performance_action = (valorisation.sum() / montant_init.sum() - 1) * 100
         plus_ou_moins_Action = valorisation.sum() - montant_init.sum()
 
         # --- Performance Obligation ---
@@ -68,8 +73,8 @@ def resume_saphir():
 
         # --- Performance globale du fonds ---
         performance_fond = (
-            performance_action * (titres_data['Allocation %'][1]/100) +
-            performance_obligation * (titres_data['Allocation %'][0]/100) +
+            performance_action * (titres_data['Allocation %'][0]/100) +
+            performance_obligation * (titres_data['Allocation %'][1]/100) +
             performance_liquidite * (titres_data['Allocation %'][2]/100)
         )
 
@@ -78,7 +83,7 @@ def resume_saphir():
             titres_data,
             names='Actifs',
             values='Allocation %',
-            hole=0,
+            hole=0.4,
             title="Répartition de l'allocation par classe d'actifs"
         )
 
@@ -103,6 +108,9 @@ def resume_saphir():
 
         st.divider()
 
+    
+
+        # --- Détails des performances ---
         #st.dataframe(obligation)
 
     

@@ -5,37 +5,46 @@ import openpyxl
 
 
 
-
-
-
 def saphir_Action(Cours, secteur, Action, dateC):
-    Action.fillna(0, inplace=True)
+    # Si Action est vide, retourner un DataFrame avec valorisation 0
+    if Action.empty:
+        return pd.DataFrame({'Valorisation': [0]})
 
-    Action = Action.merge(secteur[['SYMBOLE', 'SECTEUR']], left_on='SYMBOLE', right_on='SYMBOLE', how='left')
-    Action = Action.merge(secteur[['SYMBOLES', 'SYMBOLE']], left_on='SYMBOLE', right_on='SYMBOLE', how='left')
-
-    Cours['date'] = pd.to_datetime(Cours['date'], dayfirst=True)
+    else:
 
 
-    date_cible = pd.to_datetime(dateC, dayfirst=True)
-    Cours_sorted = Cours.sort_values(['symbole', 'date'])
-    Cours_filtre = Cours_sorted[Cours_sorted['date'] <= date_cible]
-    resultat = Cours_filtre.groupby('symbole').tail(1)
+    # --- Nettoyage ---
+        Action.fillna(0, inplace=True)
 
-    valorsation = []
-    for i in Action['SYMBOLES']:
-        df = Action[Action['SYMBOLES'] == i]
-        quantite = pd.to_numeric(df['Quantité'].values[0], errors='coerce')
-        cours = resultat[resultat['symbole'] == i]
-        if not cours.empty:
-            prix = float(cours['cloture'].values[0])
-        else:
-            prix = 0
-        valorsation.append(quantite * prix)
-    Action['Valorisation'] = valorsation
+        # 1. Associer le secteur et la correspondance des symboles
+        Action = Action.merge(
+            secteur[['SYMBOLE', 'SECTEUR', 'SYMBOLES']],
+            on='SYMBOLE',
+            how='left'
+        )
 
+        # Convertir les dates
+        Cours['date'] = pd.to_datetime(Cours['date'], dayfirst=True)
+        date_cible = pd.to_datetime(dateC, dayfirst=True)
+
+        # Filtrer le dernier cours disponible pour chaque symbole
+        Cours_sorted = Cours.sort_values(['symbole', 'date'])
+        Cours_filtre = Cours_sorted[Cours_sorted['date'] <= date_cible]
+        resultat = Cours_filtre.groupby('symbole').tail(1)
+
+        # Valorisation
+        valorisation = []
+        for _, row in Action.iterrows():
+            symbole = row['SYMBOLES']
+            quantite = pd.to_numeric(row['Quantité'], errors='coerce')
+            cours = resultat[resultat['symbole'] == symbole]
+            prix = float(cours['cloture'].values[0]) if not cours.empty else 0
+            valorisation.append(quantite * prix)
+
+        Action['Valorisation'] = valorisation
 
     return Action
+
 
 
 
@@ -50,6 +59,7 @@ def saphir_obligation(obligation, dateC):
     obligation['date_emission'] = pd.to_datetime(obligation['date_emission'], dayfirst=True)  # date d'émission
     obligation['date_echeance'] = pd.to_datetime(obligation['date_echeance'], dayfirst=True)
     obligation['date_acquision'] = pd.to_datetime(obligation['date_acquision'], dayfirst=True)
+
     date_eval = pd.to_datetime(dateC, dayfirst=True)
 
     # --- Calcul des jours courus (base annuelle) ---
@@ -192,26 +202,40 @@ import pandas as pd
 
 def recap_par_secteur(Action):
     """
-    Calcule la valorisation, l'allocation et le rendement par secteur
-
+    Calcule la valorisation, l'allocation et le rendement par secteur.
     
     Action : DataFrame avec colonnes 'SECTEUR', 'Valorisation', 'Montant'
     Retourne un DataFrame récapitulatif formaté pour affichage.
     """
-    
-    secteurs = Action['SECTEUR'].unique()  # Liste des secteurs
+
+    # S'assurer que les colonnes existent
+    for col in ['SECTEUR', 'Valorisation', 'Montant']:
+        if col not in Action.columns:
+            Action[col] = 0
+
+    # Cas où Action est vide ou sans valeur
+    if Action.empty or Action['Valorisation'].sum() == 0:
+        return pd.DataFrame([{
+            'SECTEUR': 0,
+            'Valorisation': 0,
+            'Montant initial': 0,
+            'Allocation (%)': 0,
+            'Rendement (%)': 0
+        }])
+
+    # Calcul par secteur
+    secteurs = Action['SECTEUR'].unique()
     recap_data = []
 
-    actif_total = Action['Valorisation'].sum()  # Total général
+    actif_total = Action['Valorisation'].sum()
 
     for secteur in secteurs:
-        # Filtrer les lignes du secteur
         mask = Action['SECTEUR'] == secteur
         val_secteur = Action.loc[mask, 'Valorisation'].sum()
         montant_secteur = Action.loc[mask, 'Montant'].sum()
-        allocation = val_secteur / actif_total * 100
-        rendement = (val_secteur / montant_secteur - 1) * 100
-        
+        allocation = val_secteur / actif_total * 100 if actif_total != 0 else 0
+        rendement = (val_secteur / montant_secteur - 1) * 100 if montant_secteur != 0 else 0
+
         recap_data.append({
             'SECTEUR': secteur,
             'Valorisation': val_secteur,
@@ -220,7 +244,6 @@ def recap_par_secteur(Action):
             'Rendement (%)': rendement
         })
 
-    # Créer le DataFrame récapitulatif
     recap_secteur = pd.DataFrame(recap_data)
 
     # Formater pour affichage
@@ -231,6 +254,8 @@ def recap_par_secteur(Action):
     recap_secteur_affichage['Rendement (%)'] = recap_secteur_affichage['Rendement (%)'].round(2)
 
     return recap_secteur_affichage
+
+
 
 
 

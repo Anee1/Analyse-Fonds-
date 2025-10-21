@@ -3,6 +3,7 @@ import streamlit as st
 import plotly.express as px
 from data_saphir import saphir_obligation
 from Metrics_Obli import repartission_obligation
+from datetime import date
 
 
 def resume_Obligation():
@@ -22,13 +23,14 @@ def resume_Obligation():
     
     obligations = obligations.dropna(how="all")
 
+    aujourd_hui = date.today()
+
     # --- Paramètres de configuration ---
     with st.expander("⚙️ Configuration des paramètres"):
+
         col1, col2 = st.columns(2)
-        date_evaluation = col1.date_input(
-            "Date d'évaluation", 
-            value=pd.to_datetime("30-09-2025", dayfirst=True)
-        )
+        date_evaluation = col1.date_input("Date d'évaluation", value= aujourd_hui, key="date_eval")
+
         taux_sr = col2.number_input(
             "Taux sans risque", 
             min_value=0.0, 

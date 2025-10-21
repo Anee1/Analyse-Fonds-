@@ -3,15 +3,16 @@ import streamlit as st
 from data_saphir import saphir_obligation
 from Metrics_Obli import repartission_obligation
 import plotly.express as px
+from datetime import date
 
 
-def resume_Diamond():
+def resume_Oblig_Diamond():
     """Affiche l'onglet d'analyse des obligations dans l'application Streamlit."""
     
     # --- Chargement des données ---
     try:
         all_data = pd.read_excel("data/Portefeuille DIAMOND 26092025.xlsx", sheet_name=None)
-        obligations = all_data.get("Obligation", pd.DataFrame())
+        obligations = all_data.get("Obligations", pd.DataFrame())
     except Exception as e:
         st.error(f"Erreur lors du chargement du fichier : {e}")
         return
@@ -22,15 +23,16 @@ def resume_Diamond():
     
     obligations = obligations.dropna(how="all")
 
-    
+    aujourd_hui = date.today()
 
     # --- Paramètres de configuration ---
     with st.expander("⚙️ Configuration des paramètres"):
         col1, col2 = st.columns(2)
         date_evaluation = col1.date_input(
             "Date d'évaluation", 
-            value=pd.to_datetime("30-09-2025", dayfirst=True)
+            value= aujourd_hui, key="date_eval_Diamond"
         )
+
         taux_sr = col2.number_input(
             "Taux sans risque", 
             min_value=0.0, 

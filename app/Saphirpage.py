@@ -17,7 +17,7 @@ st.markdown(
     """
     <div style='color: #555; font-size: 15px; margin-bottom: 1.5rem;'>
         Tableau de bord interactif pour le suivi et l'analyse du fonds <b>SAPPHIRE</b>.<br>
-        Consultez la valorisation globale, la performance des actions et des obligations du portefeuille.
+        Consultez la valorisation globale, la performance des actions et des obligations du Fonds.
     </div>
     """,
     unsafe_allow_html=True,
@@ -27,7 +27,7 @@ st.markdown(
 tab_general, tab_action, tab_obligation = st.tabs(["📊 Général", "📈 Actions", "💰 Obligations"])
 
 with tab_general:
-    st.subheader("Vue d’ensemble du fonds")
+    st.subheader("Vue d’ensemble du fonds SAPPHIRE")
     st.divider()
     resume_saphir()
 

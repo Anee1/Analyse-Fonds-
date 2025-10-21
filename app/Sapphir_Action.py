@@ -6,7 +6,9 @@ from data_saphir import (
     get_Sapphir_poids, get_Sapphir_metrics, rendement_periode
 )
 from Metrics import stat, VaR_historique, volatilite_portefeuille
+from datetime import date
 
+aujourd_hui = date.today()
 
 @st.cache_data
 def load_data():
@@ -16,12 +18,14 @@ def load_data():
     return all_data['Action'], secteur, cours
 
 
+
+
 def resume_Action():
     action, secteur, cours = load_data()
 
     with st.expander("⚙️ Configuration des paramètres"):
         col1, col2 = st.columns(2)
-        dateC = col1.date_input("Date", value=pd.to_datetime('19-09-2025', dayfirst=True))
+        dateC = col1.date_input("Date", value=pd.to_datetime(aujourd_hui, dayfirst=True))
 
         niveau_confiance = col2.number_input(
             'Niveau de confiance', min_value=0.0, max_value=1.0, value=0.95, step=0.01,
@@ -47,7 +51,7 @@ def resume_Action():
 
         st.dataframe(secteur_df)
         st.plotly_chart(px.pie(secteur_df, names='SECTEUR', values='Allocation (%)',
-                               title="Répartition par Secteur"), use_container_width=True)
+                               title="Répartition par Secteur",hole=0.4), use_container_width=True)
 
         col1, col2, col3, col4 = st.columns(4)
         col1.metric("Valorisation", f"{valorisation_totale:.2f}")
@@ -80,7 +84,8 @@ def resume_Action():
 
     fig_pie = px.pie(
         action_secteur_recap, names='Titre', values='Allocation (%)',
-        title="Allocation par Titre", color='Rendement (%)'
+        title="Allocation par Titre", color='Rendement (%)',
+        hole=0.4
     )
     fig_bar = px.bar(
         action_secteur_recap.sort_values('Rendement (%)'),
