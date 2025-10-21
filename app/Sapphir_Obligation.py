@@ -6,6 +6,14 @@ from Metrics_Obli import repartission_obligation
 from datetime import date
 
 
+import pandas as pd
+import streamlit as st
+from data_saphir import saphir_obligation
+from Metrics_Obli import repartission_obligation
+import plotly.express as px
+from datetime import date
+
+
 def resume_Obligation():
     """Affiche l'onglet d'analyse des obligations dans l'application Streamlit."""
     
@@ -27,9 +35,11 @@ def resume_Obligation():
 
     # --- Paramètres de configuration ---
     with st.expander("⚙️ Configuration des paramètres"):
-
         col1, col2 = st.columns(2)
-        date_evaluation = col1.date_input("Date d'évaluation", value= aujourd_hui, key="date_eval")
+        date_evaluation = col1.date_input(
+            "Date d'évaluation", 
+            value= aujourd_hui, key="date_eval_Diamond"
+        )
 
         taux_sr = col2.number_input(
             "Taux sans risque", 
@@ -42,13 +52,19 @@ def resume_Obligation():
     # --- Calculs principaux ---
     obligations_calc, df_resume = saphir_obligation(obligations, date_evaluation)
 
+
     # --- Indicateurs synthétiques ---
-    col1, col2 = st.columns(2)
+    col1, col2, col3 = st.columns(3)
     col1.metric("Valorisation Totale", f"{df_resume['Valorisation_totale'].sum():,.0f} FCFA")
     col2.metric("Plus/Moins-Value Totale", f"{df_resume['Plus_Moins_Value_totale'].sum():,.0f} FCFA")
+    col3.metric("Performance Totale", f"{df_resume['Performance_Total_%'].iloc[0]:.2f} %")
+
 
     # --- Répartition par émetteur ---
     composition_emetteur = repartission_obligation(obligations_calc)
+
+
+   
 
     fig_repartition = px.pie(
         composition_emetteur,
@@ -61,7 +77,4 @@ def resume_Obligation():
 
     st.plotly_chart(fig_repartition, use_container_width=True)
 
-    '''# --- Détail des résultats ---
-    st.subheader("📊 Détail des obligations")
-    st.dataframe(df_resume, use_container_width=True)
-    '''
+    st.dataframe(obligations_calc[['Titre','Quantité','CMP','Cours','jours_courus','Valorisation','Plus_Moins_Value','Performance_%']])

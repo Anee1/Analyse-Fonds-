@@ -71,7 +71,10 @@ def resume_Diamond():
 
         # --- Performance Obligation ---
         plus_ou_moins_Obligation = df_resume['Plus_Moins_Value_totale'].values[0]
-        performance_obligation = df_resume['Performance_moyenne_%'].values[0]
+        performance_obligation = df_resume['Performance_Total_%'].values[0]
+
+
+
 
         # --- Performance Liquidité ---
         performance_liquidite = 0.0

@@ -76,16 +76,24 @@ def saphir_obligation(obligation, dateC):
     # --- Performance ---
     obligation['Montant_initial'] = obligation['Quantité'] * obligation['CMP']
     obligation['Plus_Moins_Value'] = obligation['Valorisation'] - obligation['Montant_initial']
-    obligation['Performance_%'] = (obligation['Plus_Moins_Value'] / obligation['Montant_initial']) * 100
+    obligation['Performance_%'] = (obligation['Valorisation'] / obligation['Montant_initial'] - 1) * 100
 
     # --- Exclure les obligations échues ---
     obligation = obligation[obligation['date_echeance'] > date_eval]
+
+    obligation['Poids (%)'] = (
+        obligation['Valorisation'] / obligation['Valorisation'].sum() * 100
+    )
+
+    Performance_totale = (
+        (obligation['Poids (%)']/100 * obligation['Performance_%']).sum()
+    )
 
     # --- Résumé global ---
     resume = pd.DataFrame({
         'Valorisation_totale': [obligation['Valorisation'].sum()],
         'Plus_Moins_Value_totale': [obligation['Plus_Moins_Value'].sum()],
-        'Performance_moyenne_%': [obligation['Performance_%'].mean()]
+        'Performance_Total_%': [Performance_totale]
     })
 
     return obligation, resume

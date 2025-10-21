@@ -44,13 +44,19 @@ def resume_Oblig_Diamond():
     # --- Calculs principaux ---
     obligations_calc, df_resume = saphir_obligation(obligations, date_evaluation)
 
+
     # --- Indicateurs synthétiques ---
-    col1, col2 = st.columns(2)
+    col1, col2, col3 = st.columns(3)
     col1.metric("Valorisation Totale", f"{df_resume['Valorisation_totale'].sum():,.0f} FCFA")
     col2.metric("Plus/Moins-Value Totale", f"{df_resume['Plus_Moins_Value_totale'].sum():,.0f} FCFA")
+    col3.metric("Performance Totale", f"{df_resume['Performance_Total_%'].iloc[0]:.2f} %")
+
 
     # --- Répartition par émetteur ---
     composition_emetteur = repartission_obligation(obligations_calc)
+
+
+   
 
     fig_repartition = px.pie(
         composition_emetteur,
@@ -62,3 +68,5 @@ def resume_Oblig_Diamond():
     fig_repartition.update_traces(textinfo="percent+label")
 
     st.plotly_chart(fig_repartition, use_container_width=True)
+
+    st.dataframe(obligations_calc[['Titre','Quantité','CMP','Cours','jours_courus','Valorisation','Plus_Moins_Value','Performance_%']])
