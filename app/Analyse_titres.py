@@ -21,7 +21,7 @@ def afficher_onglet2():
         mois = col4.number_input("Nombre de mois", min_value=1, max_value=100, value=12, step=1)
 
     st.markdown("### ⚙️ Lancer l'analyse")
-    if st.button("🚀 Exécuter l'analyse", use_container_width=True):
+    if st.button("🚀 Exécuter l'analyse", use_container_width=True, key="run_analysis"):
         titres_data = Metrics.stat(data.get_data(titres, mois=mois), rf, seuil)
 
         st.write("### Visualisation des données")

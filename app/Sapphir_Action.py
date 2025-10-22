@@ -47,7 +47,7 @@ def resume_Action():
 
 
     st.markdown("### ⚙️ Lancer l'analyse")
-    if st.button("🚀 Exécuter l'analyse", use_container_width=True):
+    if st.button("🚀 Exécuter l'analyse", use_container_width=True, key="run_analysis_A"):
 
         st.dataframe(secteur_df)
         st.plotly_chart(px.pie(secteur_df, names='SECTEUR', values='Allocation (%)',

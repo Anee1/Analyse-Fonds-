@@ -41,7 +41,7 @@ def resume_saphir():
             "Allocation cible Liquidité (%)", min_value=0.0, value=2.0, step=0.1, format="%.2f"
         )
 
-    if st.button("Lancer l'analyse"):
+    if st.button("🚀 Exécuter l'analyse", use_container_width=True, key="run_analysis_S"):
         allocation_cible = {
             "Action": ActionPoids,
             "Obligation": obligationPoids,
