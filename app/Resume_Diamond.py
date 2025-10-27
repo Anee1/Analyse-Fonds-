@@ -98,7 +98,7 @@ def resume_Diamond():
         st.write("### Overview SAPPHIRE")
         col1, col2 = st.columns([4, 1])
         col1.plotly_chart(fig, use_container_width=True)
-        col2.metric("Performance Fond(%)", f"{performance_fond:.5f} %")
+        col2.metric("Performance Portefeuille (%)", f"{performance_fond:.5f} %")
         col2.metric("Actifs sous gestion (FCFA)", f"{actifs_sous_gestion:,.0f}".replace(",", " "))
         col2.metric("Allocation Action cible (%)", f"{allocation_cible['Action']:.2f} %")
         col2.metric("Allocation Obligation cible (%)", f"{allocation_cible['Obligation']:.2f} %")
