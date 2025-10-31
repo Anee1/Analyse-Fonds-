@@ -2,6 +2,7 @@ import streamlit as st
 from Saphir import resume_saphir
 from Sapphir_Action import resume_Action
 from Sapphir_Obligation import resume_Obligation
+from Simulation import resume_simulation
 
 # --- Configuration générale de la page ---
 st.set_page_config(
@@ -24,7 +25,7 @@ st.markdown(
 )
 
 # --- Tabs principaux ---
-tab_general, tab_action, tab_obligation = st.tabs(["📊 Général", "📈 Actions", "💰 Obligations"])
+tab_general, tab_action, tab_obligation, tab_simulation = st.tabs(["📊 Général", "📈 Actions", "💰 Obligations", "🔍 Simulation"])
 
 with tab_general:
     st.subheader("Vue d’ensemble du fonds SAPPHIRE")
@@ -41,3 +42,8 @@ with tab_obligation:
     st.divider()
     resume_Obligation()
 
+
+with tab_simulation:
+    st.subheader("Simulation du portefeuille Actions")
+    st.divider()
+    resume_simulation()
