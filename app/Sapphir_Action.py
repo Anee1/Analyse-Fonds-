@@ -14,7 +14,7 @@ aujourd_hui = date.today()
 def load_data():
     all_data = pd.read_excel('data/Classeur1.xlsx', sheet_name=None)
     secteur = pd.read_csv('data/Actions _BRVM.csv', sep=';', encoding='latin1')
-    cours = pd.read_csv('data/data_Action.csv', sep=';', encoding='latin1')
+    cours = pd.read_csv('data/data_Action.csv', sep=';',decimal=',', encoding='latin1')
     return all_data['Action'], secteur, cours
 
 

@@ -141,3 +141,5 @@ def volatilite_portefeuille(returns_portefeuille, poids_titre):
     cov_matrix = returns_portefeuille.cov()
     vol = np.sqrt(np.dot(poids.T, np.dot(cov_matrix, poids)))
     return vol
+
+########################################################################################################
