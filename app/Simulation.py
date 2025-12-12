@@ -37,8 +37,8 @@ def resume_simulation():
                   Action_copy.at[index_titre, 'CMP'] = new_prix_achat
                   Action_copy.at[index_titre, 'Montant'] = new_prix_achat * new_quantite
 
-        N_SIMULATIONS = col2.number_input("Nombre de simulations", min_value=1, value=10)
-        N_DAYS = col2.number_input("Nombre de jours à simuler", min_value=1, value=10)
+        N_SIMULATIONS = col2.number_input("Nombre de simulations", min_value=1, value=1000)
+        N_DAYS = col2.number_input("Nombre de jours à simuler", min_value=1, value=30)
         USE_LOG_RETURNS = col3.checkbox("Utiliser rendements logarithmiques", value=True)
         USE_GBM_CORRECTION = col3.checkbox("Correction GBM", value=False)
         RANDOM_SEED = col4.number_input("Seed aléatoire", value=0)
