@@ -1,80 +1,78 @@
 import pandas as pd
 import streamlit as st
-import plotly.express as px
+
 from data_saphir import saphir_obligation
-from Metrics_Obli import repartission_obligation
-from datetime import date
+from ui import fcfa, millions, pct, barres_h, titre_section
 
 
-import pandas as pd
-import streamlit as st
-from data_saphir import saphir_obligation
-from Metrics_Obli import repartission_obligation
-import plotly.express as px
-from datetime import date
+@st.cache_data(show_spinner="Chargement des données…")
+def charger_obligations(fichier: str) -> pd.DataFrame:
+    all_data = pd.read_excel(fichier, sheet_name=None)
+    return all_data.get("Obligations", pd.DataFrame()).dropna(how="all")
 
 
-def resume_Obligation():
-    """Affiche l'onglet d'analyse des obligations dans l'application Streamlit."""
-    
-    # --- Chargement des données ---
+def afficher_obligations(fichier: str, dateC, cle: str):
+    """Onglet Obligations, commun à tous les fonds."""
     try:
-        all_data = pd.read_excel("data/Classeur1.xlsx", sheet_name=None)
-        obligations = all_data.get("Obligations", pd.DataFrame())
+        obligations = charger_obligations(fichier)
     except Exception as e:
         st.error(f"Erreur lors du chargement du fichier : {e}")
         return
-
     if obligations.empty:
         st.warning("Aucune donnée d'obligation disponible dans le fichier.")
         return
-    
-    obligations = obligations.dropna(how="all")
 
-    aujourd_hui = date.today()
+    oblig, df_resume = saphir_obligation(obligations, dateC)
+    if oblig.empty:
+        st.info("Aucune obligation en portefeuille à cette date (toutes échues).")
+        return
 
-    # --- Paramètres de configuration ---
-    with st.expander("⚙️ Configuration des paramètres"):
-        col1, col2 = st.columns(2)
-        date_evaluation = col1.date_input(
-            "Date d'évaluation", 
-            value= aujourd_hui, key="date_eval_Diamond"
-        )
+    date_eval = pd.to_datetime(dateC)
+    oblig = oblig.copy()
+    oblig['Maturité résiduelle'] = (oblig['date_echeance'] - date_eval).dt.days / 365.25
+    poids = oblig['Valorisation'] / oblig['Valorisation'].sum()
+    maturite_moy = (oblig['Maturité résiduelle'] * poids).sum()
+    taux_moy = (oblig['Taux'] * poids).sum() * 100
 
-        taux_sr = col2.number_input(
-            "Taux sans risque", 
-            min_value=0.0, 
-            max_value=1.0, 
-            value=0.065, 
-            step=0.001
-        )
+    valo = df_resume['Valorisation_totale'].sum()
+    pmv = df_resume['Plus_Moins_Value_totale'].sum()
+    perf = df_resume['Performance_Total_%'].iloc[0]
 
-    # --- Calculs principaux ---
-    obligations_calc, df_resume = saphir_obligation(obligations, date_evaluation)
+    k1, k2, k3, k4 = st.columns(4)
+    k1.metric("Valorisation", millions(valo), border=True,
+              help=f"Montant exact : {fcfa(valo)} (coupons courus inclus)")
+    k2.metric("Performance", pct(perf, signe=True), delta=fcfa(pmv), border=True)
+    k3.metric("Coupon moyen pondéré", pct(taux_moy), border=True)
+    k4.metric("Maturité résiduelle moyenne", f"{maturite_moy:.1f} ans".replace(".", ","), border=True)
 
+    titre_section("Poids par ligne")
+    repartition = (oblig.groupby('Titre', as_index=False)['Valorisation'].sum())
+    repartition['Poids (%)'] = repartition['Valorisation'] / repartition['Valorisation'].sum() * 100
+    st.plotly_chart(barres_h(repartition, 'Titre', 'Poids (%)', couleur_par_signe=False),
+                    width="stretch", key=f"poids_oblig_{cle}")
 
-    # --- Indicateurs synthétiques ---
-    col1, col2, col3 = st.columns(3)
-    col1.metric("Valorisation Totale", f"{df_resume['Valorisation_totale'].sum():,.0f} FCFA")
-    col2.metric("Plus/Moins-Value Totale", f"{df_resume['Plus_Moins_Value_totale'].sum():,.0f} FCFA")
-    col3.metric("Performance Totale", f"{df_resume['Performance_Total_%'].iloc[0]:.2f} %")
-
-
-    # --- Répartition par émetteur ---
-    composition_emetteur = repartission_obligation(obligations_calc)
-
-
-   
-
-    fig_repartition = px.pie(
-        composition_emetteur,
-        names=composition_emetteur.index,
-        values=composition_emetteur.values,
-        title="Répartition par Émetteur",
-        hole=0.4
+    titre_section("Détail des positions")
+    tableau = oblig[['Titre', 'Quantité', 'CMP', 'Cours', 'Taux', 'date_echeance', 'Maturité résiduelle',
+                     'interets_courus', 'Valorisation', 'Plus_Moins_Value', 'Performance_%']].copy()
+    tableau['Taux'] = tableau['Taux'] * 100
+    for c in ['interets_courus', 'Valorisation', 'Plus_Moins_Value']:
+        tableau[c] = tableau[c].round(0)
+    st.dataframe(
+        tableau, hide_index=True, width="stretch",
+        column_config={
+            'Quantité': st.column_config.NumberColumn(format="localized"),
+            'CMP': st.column_config.NumberColumn("Prix moyen d'achat", format="localized"),
+            'Cours': st.column_config.NumberColumn(format="localized"),
+            'Taux': st.column_config.NumberColumn("Coupon", format="%.2f %%"),
+            'date_echeance': st.column_config.DateColumn("Échéance", format="DD/MM/YYYY"),
+            'Maturité résiduelle': st.column_config.NumberColumn("Maturité (ans)", format="%.1f"),
+            'interets_courus': st.column_config.NumberColumn("Coupons courus (FCFA)", format="localized"),
+            'Valorisation': st.column_config.NumberColumn("Valorisation (FCFA)", format="localized"),
+            'Plus_Moins_Value': st.column_config.NumberColumn("Plus/moins-value (FCFA)", format="localized"),
+            'Performance_%': st.column_config.NumberColumn("Performance", format="%+.2f %%"),
+        },
     )
-    fig_repartition.update_traces(textinfo="percent+label")
 
-    st.plotly_chart(fig_repartition, use_container_width=True)
 
-    st.dataframe(obligations_calc[['Titre','Quantité','CMP','Cours','jours_courus','Valorisation','Plus_Moins_Value','Performance_%']])
+def resume_Obligation(dateC):
+    afficher_obligations("data/Classeur1.xlsx", dateC, cle="saphir")

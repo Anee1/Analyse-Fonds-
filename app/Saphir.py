@@ -1,6 +1,7 @@
 import streamlit as st
 import pandas as pd
-import plotly.express as px
+from datetime import date
+
 from data_saphir import (
     get_allocation,
     recap_par_secteur,
@@ -9,121 +10,135 @@ from data_saphir import (
     saphir_Action,
     get_actif_sous_gestion
 )
+from ui import fcfa, millions, pct, en_nombre, donut_allocation
 
-from datetime import date
 
-def resume_saphir():
-    # --- Chargement des données ---
+@st.cache_data(show_spinner="Chargement des données…")
+def charger_donnees_saphir():
+    """Lit les fichiers une seule fois (mis en cache)."""
     all_data = pd.read_excel('data/Classeur1.xlsx', sheet_name=None)
     secteur = pd.read_csv('data/Actions _BRVM.csv', sep=';', encoding='latin1')
     cours = pd.read_csv('data/data_Action.csv', sep=';', encoding='latin1')
+    return all_data, secteur, cours
 
+
+def date_derniers_cours():
+    _, _, cours = charger_donnees_saphir()
+    return pd.to_datetime(cours['date'], dayfirst=True, errors='coerce').max()
+
+
+def parametres_saphir():
+    """Paramètres du fonds dans la barre latérale."""
+    with st.sidebar:
+        st.markdown("### Paramètres SAPPHIRE")
+        dateC = st.date_input("Date d'évaluation", value=date.today(), format="DD/MM/YYYY")
+        st.caption("Allocation cible (%)")
+        ActionPoids = st.number_input("Actions", min_value=0.0, max_value=100.0, value=40.0, step=0.5, format="%.1f")
+        obligationPoids = st.number_input("Obligations", min_value=0.0, max_value=100.0, value=58.0, step=0.5, format="%.1f")
+        liquiditePoids = st.number_input("Liquidités", min_value=0.0, max_value=100.0, value=2.0, step=0.5, format="%.1f")
+
+        total = ActionPoids + obligationPoids + liquiditePoids
+        if abs(total - 100) > 1e-6:
+            st.warning(f"La somme des allocations cibles fait {total:.1f} % au lieu de 100 %.")
+
+        tolerance = st.number_input(
+            "Tolérance de conformité (± points)", min_value=0.0, max_value=20.0, value=1.0, step=0.5,
+            format="%.1f", help="Écart maximal toléré entre l'allocation actuelle et la cible.",
+        )
+
+        st.caption("Risque")
+        niveau_confiance = st.select_slider(
+            "Niveau de confiance VaR", options=[0.90, 0.95, 0.975, 0.99], value=0.95,
+            format_func=lambda v: f"{v * 100:g} %",
+        )
+
+    allocation_cible = {"Action": ActionPoids, "Obligation": obligationPoids, "Liquidité": liquiditePoids}
+    return dateC, allocation_cible, tolerance, niveau_confiance
+
+
+def statut_allocation(ecart: float, tolerance: float) -> str:
+    if abs(ecart) <= tolerance:
+        return "✅ Conforme"
+    return "🔻 À vendre" if ecart > 0 else "🔺 À acheter"
+
+
+def resume_saphir(dateC, allocation_cible, tolerance=1.0):
+    all_data, secteur, cours = charger_donnees_saphir()
     Action = all_data['Action']
     Banque = all_data['Banque']
     obligation = all_data['Obligations'].fillna(0)
-    aujourd_hui = date.today()
 
-    # --- Configuration des paramètres ---
-    with st.expander("⚙️ Configuration des paramètres"):
-        col1, col2, col3, col4 = st.columns(4)
-        dateC = col1.date_input(
-            "Date d'évaluation",
+    # --- Calcul des allocations ---
+    Titre_Action = saphir_Action(cours, secteur, Action, dateC)
+    liquidite = saphir_Banque(Banque)
+    Titre_Obligation, df_resume = saphir_obligation(obligation, dateC)
 
-            value=pd.to_datetime(aujourd_hui, dayfirst=True)
+    titres_data = get_allocation(Titre_Action, liquidite, Titre_Obligation, allocation_cible)
+    actifs_sous_gestion = get_actif_sous_gestion(Titre_Action, liquidite, Titre_Obligation)
+
+    # --- Performance Action ---
+    Secteur = recap_par_secteur(Titre_Action)
+    valorisation = en_nombre(Secteur['Valorisation'])
+    montant_init = en_nombre(Secteur['Montant initial'])
+    performance_action = (valorisation.sum() / montant_init.sum() - 1) * 100 if montant_init.sum() else 0.0
+    plus_ou_moins_Action = valorisation.sum() - montant_init.sum()
+
+    # --- Performance Obligation ---
+    plus_ou_moins_Obligation = df_resume['Plus_Moins_Value_totale'].values[0]
+    performance_obligation = df_resume['Performance_Total_%'].values[0]
+
+    # --- Performance Liquidité ---
+    performance_liquidite = 0.0
+
+    # --- Performance globale du fonds ---
+    performance_fond = (
+        performance_action * (titres_data['Allocation %'][0] / 100) +
+        performance_obligation * (titres_data['Allocation %'][1] / 100) +
+        performance_liquidite * (titres_data['Allocation %'][2] / 100)
+    )
+    plus_ou_moins_fond = plus_ou_moins_Action + plus_ou_moins_Obligation
+
+    # --- Indicateurs clés ---
+    k1, k2, k3, k4 = st.columns(4)
+    k1.metric("Actifs sous gestion", millions(actifs_sous_gestion), border=True,
+              help=f"Montant exact : {fcfa(actifs_sous_gestion)}")
+    k2.metric("Performance du fonds", pct(performance_fond, signe=True),
+              delta=fcfa(plus_ou_moins_fond), border=True)
+    k3.metric("Performance Actions", pct(performance_action, signe=True),
+              delta=fcfa(plus_ou_moins_Action), border=True)
+    k4.metric("Performance Obligations", pct(performance_obligation, signe=True),
+              delta=fcfa(plus_ou_moins_Obligation), border=True)
+
+    st.write("")
+
+    # --- Allocation ---
+    tableau = titres_data.copy()
+    tableau['Montant FCAF'] = en_nombre(tableau['Montant FCAF'])
+    tableau['Allocation cible %'] = tableau['Actifs'].map(allocation_cible)
+    tableau['Écart %'] = tableau['Allocation %'] - tableau['Allocation cible %']
+    tableau['Statut'] = tableau['Écart %'].apply(lambda e: statut_allocation(e, tolerance))
+    tableau = tableau.rename(columns={'Actifs': 'Classe', 'Montant FCAF': 'Montant (FCFA)',
+                                      'Allocation %': 'Allocation actuelle'})
+    colonnes = ['Classe', 'Montant (FCFA)', 'Allocation actuelle', 'Allocation cible %', 'Écart %', 'Statut']
+
+    g, d = st.columns([2, 3], gap="large")
+    with g:
+        st.markdown("##### Répartition par classe d'actifs")
+        st.plotly_chart(
+            donut_allocation(titres_data, 'Actifs', 'Allocation %'),
+            width="stretch",
         )
-        ActionPoids = col2.number_input(
-            "Allocation cible Action (%)", min_value=0.0, value=40.0, step=0.1, format="%.2f"
+    with d:
+        st.markdown("##### Allocation actuelle vs cible")
+        st.dataframe(
+            tableau[colonnes],
+            hide_index=True,
+            width="stretch",
+            column_config={
+                'Montant (FCFA)': st.column_config.NumberColumn(format="localized"),
+                'Allocation actuelle': st.column_config.ProgressColumn(
+                    format="%.2f %%", min_value=0, max_value=100),
+                'Allocation cible %': st.column_config.NumberColumn("Cible", format="%.2f %%"),
+                'Écart %': st.column_config.NumberColumn("Écart", format="%+.2f %%"),
+            },
         )
-        obligationPoids = col3.number_input(
-            "Allocation cible Obligation (%)", min_value=0.0, value=58.0, step=0.1, format="%.2f"
-        )
-        liquiditePoids = col4.number_input(
-            "Allocation cible Liquidité (%)", min_value=0.0, value=2.0, step=0.1, format="%.2f"
-        )
-
-    if st.button("🚀 Exécuter l'analyse", use_container_width=True, key="run_analysis_S"):
-        allocation_cible = {
-            "Action": ActionPoids,
-            "Obligation": obligationPoids,
-            "Liquidité": liquiditePoids
-        }
-
-        # --- Calcul des allocations ---
-        Titre_Action = saphir_Action(cours, secteur, Action, dateC)
-        liquidite = saphir_Banque(Banque)
-        Titre_Obligation, df_resume = saphir_obligation(obligation, dateC)
-
-        titres_data = get_allocation(Titre_Action, liquidite, Titre_Obligation, allocation_cible)
-
-        actifs_sous_gestion = get_actif_sous_gestion(Titre_Action, liquidite, Titre_Obligation)
-
-        # --- Performance Action ---
-        Secteur = recap_par_secteur(Titre_Action)
-        valorisation = Secteur['Valorisation'].astype(str).str.replace(' ', '').astype(float)
-        montant_init = Secteur['Montant initial'].astype(str).str.replace(' ', '').astype(float)
-        performance_action = (valorisation.sum() / montant_init.sum() - 1) * 100
-        plus_ou_moins_Action = valorisation.sum() - montant_init.sum()
-
-        # --- Performance Obligation ---
-        plus_ou_moins_Obligation = df_resume['Plus_Moins_Value_totale'].values[0]
-        performance_obligation = df_resume['Performance_Total_%'].values[0]
-
-        # --- Performance Liquidité ---
-        performance_liquidite = 0.0
-
-        # --- Performance globale du fonds ---
-        performance_fond = (
-            performance_action * (titres_data['Allocation %'][0]/100) +
-            performance_obligation * (titres_data['Allocation %'][1]/100) +
-            performance_liquidite * (titres_data['Allocation %'][2]/100)
-        )
-
-        # --- Visualisation ---
-        fig = px.pie(
-            titres_data,
-            names='Actifs',
-            values='Allocation %',
-            hole=0.4,
-            title="Répartition de l'allocation par classe d'actifs"
-        )
-
-        st.write("### Overview SAPPHIRE")
-        col1, col2 = st.columns([4, 1])
-        col1.plotly_chart(fig, use_container_width=True)
-        col2.metric("Performance Portefeuille (%)", f"{performance_fond:.5f} %")
-        col2.metric("Actifs sous gestion (FCFA)", f"{actifs_sous_gestion:,.0f}".replace(",", " "))
-        col2.metric("Allocation Action cible (%)", f"{allocation_cible['Action']:.2f} %")
-        col2.metric("Allocation Obligation cible (%)", f"{allocation_cible['Obligation']:.2f} %")
-        col2.metric("Allocation Liquidité cible (%)", f"{allocation_cible['Liquidité']:.2f} %")
-
-        st.dataframe(titres_data, use_container_width=True)
-        st.divider()
-
-        # --- Détails des performances ---
-        col1, col2, col3, col4 = st.columns(4)
-        col1.metric("Performance Action (%)", f"{performance_action:.5f} %")
-        col2.metric("Plus ou Moins Action (FCFA)", f"{plus_ou_moins_Action:,.0f}".replace(",", " "))
-        col3.metric("Performance Obligation (%)", f"{performance_obligation:.5f} %")
-        col4.metric("Plus ou Moins Obligation (FCFA)", f"{plus_ou_moins_Obligation:,.0f}".replace(",", " "))
-
-        st.divider()
-
-    
-
-        # --- Détails des performances ---
-        #st.dataframe(obligation)
-
-    
-
-        
-      
-        
-        
-        
-
-
-
-
-
-
-
