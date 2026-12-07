@@ -7,11 +7,11 @@ import plotly.graph_objects as go
 import streamlit as st
 
 import data
-from ui import NAVY, GRIS, pct, titre_section
+from ui import NAVY, GRIS, OR, pct, titre_section
 
 JOURS_BOURSE = 252
 FICHIER_INDICE = Path(__file__).parent / "data" / "indice_BRVM.csv"
-OR = "#C9A227"
+
 
 
 # ---------------------------------------------------------------- séries
@@ -114,7 +114,7 @@ def _style(fig, hauteur=380):
                       plot_bgcolor="white", paper_bgcolor="white", hovermode="x unified",
                       legend=dict(orientation="h", y=1.08, x=0),
                       xaxis=dict(showgrid=False), yaxis=dict(gridcolor="#E5E7EB"),
-                      font=dict(family="sans-serif", color="#1F2937", size=12))
+                      font=dict(family="sans-serif", color="#1A1F36", size=12))
     return fig
 
 

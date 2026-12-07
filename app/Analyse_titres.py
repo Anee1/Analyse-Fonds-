@@ -15,7 +15,7 @@ def _graphe_volume(df):
     fig.update_layout(height=260, margin=dict(t=10, b=10, l=10, r=10), separators=", ",
                       plot_bgcolor="white", paper_bgcolor="white",
                       yaxis=dict(gridcolor="#E5E7EB", tickformat=",.0f"), xaxis=dict(showgrid=False),
-                      font=dict(family="sans-serif", color="#1F2937", size=12))
+                      font=dict(family="sans-serif", color="#1A1F36", size=12))
     return fig
 
 

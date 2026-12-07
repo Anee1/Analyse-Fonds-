@@ -1,7 +1,17 @@
 [theme]
 base = "light"
-primaryColor = "#1B3A6B"
+primaryColor = "#161E58"
 backgroundColor = "#FFFFFF"
-secondaryBackgroundColor = "#F3F5F9"
-textColor = "#1F2937"
+secondaryBackgroundColor = "#F5F6FB"
+textColor = "#1A1F36"
 font = "sans-serif"
+borderColor = "#E6E8F2"
+baseRadius = "medium"
+
+# Barre latérale bleu nuit, accents or (couleurs inspirées de la BRVM)
+[theme.sidebar]
+backgroundColor = "#161E58"
+secondaryBackgroundColor = "#232C70"
+textColor = "#FFFFFF"
+primaryColor = "#F9B526"
+borderColor = "#2E3880"

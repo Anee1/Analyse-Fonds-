@@ -1,21 +1,21 @@
-from pathlib import Path
-
 import streamlit as st
+
+from ui import NOM_APPLI, NOMS_FONDS, marque_sidebar, style_global
 
 # --- Configuration générale de la page ---
 st.set_page_config(
-    page_title="UCAMWAL",
-    page_icon=":material/account_balance:",
-    layout="wide"
+    page_title=NOM_APPLI,
+    page_icon=":material/insights:",
+    layout="wide",
 )
 
-# --- Logo dans la sidebar (fichier local : s'affiche même hors connexion) ---
-st.logo(str(Path(__file__).parent / "assets" / "logo.png"), size="large")
+style_global()
+marque_sidebar()
 
-# Navigation
+# --- Navigation ---
 page_0 = st.Page("App.py", title="Marché BRVM", icon=":material/monitoring:")
-page_1 = st.Page("Saphirpage.py", title="FCP Sapphire", icon=":material/account_balance:")
-page_3 = st.Page("DIAMONDpage.py", title="FCP Diamond", icon=":material/account_balance:")
+page_1 = st.Page("Saphirpage.py", title=NOMS_FONDS["saphir"], icon=":material/account_balance:")
+page_3 = st.Page("DIAMONDpage.py", title=NOMS_FONDS["diamond"], icon=":material/account_balance:")
 
 pg = st.navigation({"Marché": [page_0], "Fonds": [page_1, page_3]})
 pg.run()

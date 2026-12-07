@@ -1,25 +1,27 @@
 import streamlit as st
 from Saphir import resume_fonds, parametres_fonds, date_derniers_cours, composition_fonds
 from Sapphir_Obligation import afficher_obligations
-from ui import entete
+from ui import entete, NOMS_FONDS
+
+NOM = NOMS_FONDS["diamond"]
 
 FICHIER_DIAMOND = "data/Portefeuille DIAMOND 26092025.xlsx"
 
 # --- Configuration générale de la page ---
 st.set_page_config(
-    page_title="FCP United Capital Diamond",
-    page_icon=":material/diamond:",
+    page_title=NOM,
+    page_icon=":material/account_balance:",
     layout="wide",
 )
 
 # --- En-tête ---
 entete(
-    "FCP United Capital Diamond",
+    NOM,
     "Suivi de la valorisation et de la performance du fonds",
     date_derniers_cours(),
 )
 
-dateC, allocation_cible, tolerance, _ = parametres_fonds("DIAMOND", (0.0, 98.0, 2.0), avec_var=False)
+dateC, allocation_cible, tolerance, _ = parametres_fonds("du fonds", (0.0, 98.0, 2.0), avec_var=False)
 
 # --- Onglets ---
 tab_general, tab_obligation = st.tabs(["Vue générale", "Obligations"])

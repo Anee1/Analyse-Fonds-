@@ -4,18 +4,20 @@ from Sapphir_Action import resume_Action, load_data
 from Sapphir_Obligation import resume_Obligation
 from performance import afficher_performance
 from Simulation import resume_simulation
-from ui import entete
+from ui import entete, NOMS_FONDS
+
+NOM = NOMS_FONDS["saphir"]
 
 # --- Configuration générale de la page ---
 st.set_page_config(
-    page_title="FCP United Capital Sapphire",
-    page_icon=":material/diamond:",
+    page_title=NOM,
+    page_icon=":material/account_balance:",
     layout="wide",
 )
 
 # --- En-tête ---
 entete(
-    "FCP United Capital Sapphire",
+    NOM,
     "Suivi de la valorisation et de la performance du fonds",
     date_derniers_cours(),
 )

@@ -77,7 +77,7 @@ def composition_fonds(fichier, dateC) -> dict:
 
 
 def parametres_saphir():
-    return parametres_fonds("SAPPHIRE", (40.0, 58.0, 2.0))
+    return parametres_fonds("du fonds", (40.0, 58.0, 2.0))
 
 
 def resume_saphir(dateC, allocation_cible, tolerance=1.0):
