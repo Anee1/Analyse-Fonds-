@@ -1,5 +1,5 @@
 import streamlit as st
-from Saphir import resume_fonds, parametres_fonds, date_derniers_cours
+from Saphir import resume_fonds, parametres_fonds, date_derniers_cours, composition_fonds
 from Sapphir_Obligation import afficher_obligations
 from ui import entete
 
@@ -28,4 +28,5 @@ with tab_general:
     resume_fonds(FICHIER_DIAMOND, dateC, allocation_cible, tolerance)
 
 with tab_obligation:
-    afficher_obligations(FICHIER_DIAMOND, dateC, cle="diamond")
+    afficher_obligations(FICHIER_DIAMOND, dateC, cle="diamond", fonds=composition_fonds(FICHIER_DIAMOND, dateC),
+                         cible_oblig_pct=allocation_cible["Obligation"], tolerance=tolerance)

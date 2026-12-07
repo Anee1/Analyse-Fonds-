@@ -11,6 +11,7 @@ from data_saphir import (
     get_actif_sous_gestion
 )
 from ui import fcfa, millions, pct, en_nombre, donut_allocation
+from conformite import decision, phrase_decision
 
 
 FICHIER_SAPHIR = 'data/Classeur1.xlsx'
@@ -61,10 +62,18 @@ def parametres_fonds(nom: str, cibles=(40.0, 58.0, 2.0), avec_var: bool = True):
     return dateC, allocation_cible, tolerance, niveau_confiance
 
 
-def statut_allocation(ecart: float, tolerance: float) -> str:
-    if abs(ecart) <= tolerance:
-        return "✅ Conforme"
-    return "🔻 À vendre" if ecart > 0 else "🔺 À acheter"
+def composition_fonds(fichier, dateC) -> dict:
+    """Lignes valorisées et actif total du fonds, pour les plans d'ajustement des onglets."""
+    all_data, secteur, cours = charger_donnees(fichier)
+    titres = saphir_Action(cours, secteur, all_data['Action'], dateC)
+    liquidite = saphir_Banque(all_data['Banque'])
+    oblig, _ = saphir_obligation(all_data['Obligations'].fillna(0), dateC)
+    return {
+        "actions": titres,
+        "obligations": oblig,
+        "actif": get_actif_sous_gestion(titres, liquidite, oblig),
+        "secteurs_ref": secteur['SECTEUR'].dropna().unique().tolist(),
+    }
 
 
 def parametres_saphir():
@@ -134,10 +143,15 @@ def resume_fonds(fichier, dateC, allocation_cible, tolerance=1.0):
     tableau['Montant FCAF'] = en_nombre(tableau['Montant FCAF'])
     tableau['Allocation cible %'] = tableau['Actifs'].map(allocation_cible)
     tableau['Écart %'] = tableau['Allocation %'] - tableau['Allocation cible %']
-    tableau['Statut'] = tableau['Écart %'].apply(lambda e: statut_allocation(e, tolerance))
+    tableau['Ajustement'] = (actifs_sous_gestion * tableau['Allocation cible %'] / 100
+                             - tableau['Montant FCAF']).round(0)
+    tableau['Statut'] = [decision(m, e, tolerance, c)
+                         for m, e, c in zip(tableau['Ajustement'], tableau['Écart %'], tableau['Actifs'])]
+    phrases = [phrase_decision(c, m, e, tolerance)
+               for c, m, e in zip(tableau['Actifs'], tableau['Ajustement'], tableau['Écart %'])]
     tableau = tableau.rename(columns={'Actifs': 'Classe', 'Montant FCAF': 'Montant (FCFA)',
                                       'Allocation %': 'Allocation actuelle'})
-    colonnes = ['Classe', 'Montant (FCFA)', 'Allocation actuelle', 'Allocation cible %', 'Écart %', 'Statut']
+    colonnes = ['Classe', 'Allocation actuelle', 'Allocation cible %', 'Statut', 'Ajustement']
 
     g, d = st.columns([2, 3], gap="large")
     with g:
@@ -153,10 +167,13 @@ def resume_fonds(fichier, dateC, allocation_cible, tolerance=1.0):
             hide_index=True,
             width="stretch",
             column_config={
-                'Montant (FCFA)': st.column_config.NumberColumn(format="localized"),
                 'Allocation actuelle': st.column_config.ProgressColumn(
-                    format="%.2f %%", min_value=0, max_value=100),
+                    "Actuelle", format="%.2f %%", min_value=0, max_value=100),
                 'Allocation cible %': st.column_config.NumberColumn("Cible", format="%.2f %%"),
-                'Écart %': st.column_config.NumberColumn("Écart", format="%+.2f %%"),
+                'Statut': st.column_config.TextColumn("Décision"),
+                'Ajustement': st.column_config.NumberColumn(
+                    "Montant (FCFA)", format="localized", help="+ : à acheter / augmenter ; − : à vendre / réduire"),
             },
         )
+        st.markdown("  \n".join(f"• {p}" for p in phrases))
+        st.caption("Le détail par secteur est dans l'onglet **Actions**, celui des obligations dans **Obligations**.")

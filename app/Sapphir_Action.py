@@ -8,6 +8,7 @@ from data_saphir import (
 )
 from Metrics import stat, VaR_historique, volatilite_portefeuille
 from ui import fcfa, millions, pct, en_nombre, barres_h, courbe, titre_section
+from conformite import plan_actions
 
 JOURS_BOURSE = 252
 
@@ -45,10 +46,18 @@ def _cartes_kpi(valorisation, rendement, var, vol, niveau_confiance, libelle_val
               help=f"Volatilité quotidienne : {pct(vol * 100)}")
 
 
-def resume_Action(dateC, niveau_confiance=0.95):
+def resume_Action(dateC, niveau_confiance=0.95, fonds=None, cible_actions_pct=None, tolerance=1.0,
+                  cle_fonds="saphir"):
     action, secteur, cours = load_data()
 
     titre_action = saphir_Action(cours, secteur, action, dateC)
+
+    # --- Plan d'ajustement par secteur (découle de la vue générale) ---
+    if fonds is not None and cible_actions_pct is not None:
+        plan_actions(cle_fonds, fonds["actions"], fonds["secteurs_ref"],
+                     fonds["actif"] * cible_actions_pct / 100, tolerance)
+        st.divider()
+        titre_section("Analyse du portefeuille actions")
     secteur_df = _numerique(recap_par_secteur(titre_action))
 
     # --- Portefeuille actions global ---

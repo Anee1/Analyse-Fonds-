@@ -3,6 +3,7 @@ import streamlit as st
 
 from data_saphir import saphir_obligation
 from ui import fcfa, millions, pct, barres_h, titre_section
+from conformite import plan_obligations
 
 
 @st.cache_data(show_spinner="Chargement des données…")
@@ -11,7 +12,7 @@ def charger_obligations(fichier: str) -> pd.DataFrame:
     return all_data.get("Obligations", pd.DataFrame()).dropna(how="all")
 
 
-def afficher_obligations(fichier: str, dateC, cle: str):
+def afficher_obligations(fichier: str, dateC, cle: str, fonds=None, cible_oblig_pct=None, tolerance=1.0):
     """Onglet Obligations, commun à tous les fonds."""
     try:
         obligations = charger_obligations(fichier)
@@ -26,6 +27,12 @@ def afficher_obligations(fichier: str, dateC, cle: str):
     if oblig.empty:
         st.info("Aucune obligation en portefeuille à cette date (toutes échues).")
         return
+
+    # --- Plan d'ajustement (découle de la vue générale) ---
+    if fonds is not None and cible_oblig_pct is not None:
+        plan_obligations(oblig, fonds["actif"] * cible_oblig_pct / 100, fonds["actif"], tolerance, cle)
+        st.divider()
+        titre_section("Analyse du portefeuille obligataire")
 
     date_eval = pd.to_datetime(dateC)
     oblig = oblig.copy()
@@ -74,5 +81,6 @@ def afficher_obligations(fichier: str, dateC, cle: str):
     )
 
 
-def resume_Obligation(dateC):
-    afficher_obligations("data/Classeur1.xlsx", dateC, cle="saphir")
+def resume_Obligation(dateC, fonds=None, cible_oblig_pct=None, tolerance=1.0):
+    afficher_obligations("data/Classeur1.xlsx", dateC, cle="saphir", fonds=fonds,
+                         cible_oblig_pct=cible_oblig_pct, tolerance=tolerance)

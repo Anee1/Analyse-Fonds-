@@ -103,7 +103,7 @@ def barres_h(df: pd.DataFrame, libelle: str, valeur: str, suffixe: str = " %",
     # Laisser de la place aux étiquettes, à gauche (valeurs négatives) comme à droite
     lo, hi = min(0.0, d[valeur].min()), max(0.0, d[valeur].max())
     pad = (hi - lo) * 0.2 or 1.0
-    plage = [lo - pad if lo < 0 else 0, hi + pad]
+    plage = [lo - (hi - lo) * 0.35 if lo < 0 else 0, hi + pad]
     fig.update_traces(width=0.7 if len(d) > 1 else 0.4)
     fig.update_layout(
         height=max(130, hauteur_ligne * len(d) + 70),
