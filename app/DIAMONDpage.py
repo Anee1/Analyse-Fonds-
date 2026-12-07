@@ -1,38 +1,31 @@
 import streamlit as st
-from Diamond import resume_Oblig_Diamond
-from Resume_Diamond import resume_Diamond
+from Saphir import resume_fonds, parametres_fonds, date_derniers_cours
+from Sapphir_Obligation import afficher_obligations
+from ui import entete
 
+FICHIER_DIAMOND = "data/Portefeuille DIAMOND 26092025.xlsx"
 
 # --- Configuration générale de la page ---
 st.set_page_config(
-    page_title="FCP UNITED CAPITAL DIAMOND",
-    page_icon="💎",
+    page_title="FCP United Capital Diamond",
+    page_icon=":material/diamond:",
     layout="wide",
 )
 
-# --- En-tête de la page ---
-st.title("💎 FCP UNITED CAPITAL DIAMOND – Gestion de Fonds")
-st.markdown(
-    """
-    <div style='color: #555; font-size: 15px; margin-bottom: 1.5rem;'>
-        Tableau de bord interactif pour le suivi et l'analyse du fonds <b>Diamond</b>.<br>
-        Consultez la valorisation globale, la performance des actions et des obligations du Fonds.
-    </div>
-    """,
-    unsafe_allow_html=True,
+# --- En-tête ---
+entete(
+    "FCP United Capital Diamond",
+    "Suivi de la valorisation et de la performance du fonds",
+    date_derniers_cours(),
 )
 
-# --- Section principale ---
-tab_Diamond, tab_obligation = st.tabs(["📈Général", "📈 Obligations"])
+dateC, allocation_cible, tolerance, _ = parametres_fonds("DIAMOND", (0.0, 98.0, 2.0), avec_var=False)
 
-with tab_Diamond:
-    st.subheader("Vue d'ensemble du fonds Diamond")
-    st.divider()
-    resume_Diamond()
+# --- Onglets ---
+tab_general, tab_obligation = st.tabs(["Vue générale", "Obligations"])
 
-# --- Section Secondaire  ---
+with tab_general:
+    resume_fonds(FICHIER_DIAMOND, dateC, allocation_cible, tolerance)
+
 with tab_obligation:
-    st.subheader("Analyse du portefeuille obligations")
-    st.divider()
-    resume_Oblig_Diamond()
-
+    afficher_obligations(FICHIER_DIAMOND, dateC, cle="diamond")

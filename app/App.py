@@ -1,36 +1,32 @@
 import streamlit as st
+
+import data
 from Resume_1 import afficher_onglet1
 from Analyse_titres import afficher_onglet2
+from ui import entete
 
 # --- Configuration générale ---
 st.set_page_config(
-    page_title="Analyse des Titres BRVM",
-    page_icon="📈",
+    page_title="Marché BRVM",
+    page_icon=":material/monitoring:",
     layout="wide",
 )
 
-# --- En-tête de page ---
-st.title("📊 Analyse des Titres BRVM")
+# --- En-tête ---
+entete("Marché BRVM", "Performance et liquidité des actions cotées", data.date_dernier_cours())
 
-st.markdown(
-    """
-    
-    <div style='color: #555; font-size:15px; margin-bottom:1.5rem;'>
-        Tableau de bord interactif pour explorer la performance et les indicateurs clés des titres cotés à la <b>BRVM</b>.
-    </div>
-    """,
-    unsafe_allow_html=True,
-)
+# --- Paramètres ---
+with st.sidebar:
+    st.markdown("### Paramètres marché")
+    mois = st.select_slider("Période d'analyse", options=[1, 3, 6, 12, 24, 36], value=12,
+                            format_func=lambda m: f"{m} mois")
+    top_n = st.number_input("Nombre de titres par palmarès", min_value=3, max_value=30, value=10, step=1)
 
-# --- Structure des onglets ---
-tab_general, tab_analyse = st.tabs(["🏠 Vue Générale", "📈 Analyse des Titres"])
+# --- Onglets ---
+tab_general, tab_analyse = st.tabs(["Vue d'ensemble", "Analyse d'un titre"])
 
 with tab_general:
-    st.subheader("Vue d’ensemble du marché")
-    st.divider()
-    afficher_onglet1()
+    afficher_onglet1(mois=mois, top_n=top_n)
 
 with tab_analyse:
-    st.subheader("Analyse détaillée des titres")
-    st.divider()
-    afficher_onglet2()
+    afficher_onglet2(mois=mois)

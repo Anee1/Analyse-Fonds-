@@ -13,29 +13,32 @@ from data_saphir import (
 from ui import fcfa, millions, pct, en_nombre, donut_allocation
 
 
+FICHIER_SAPHIR = 'data/Classeur1.xlsx'
+
+
 @st.cache_data(show_spinner="Chargement des données…")
-def charger_donnees_saphir():
+def charger_donnees(fichier: str = FICHIER_SAPHIR):
     """Lit les fichiers une seule fois (mis en cache)."""
-    all_data = pd.read_excel('data/Classeur1.xlsx', sheet_name=None)
+    all_data = pd.read_excel(fichier, sheet_name=None)
     secteur = pd.read_csv('data/Actions _BRVM.csv', sep=';', encoding='latin1')
     cours = pd.read_csv('data/data_Action.csv', sep=';', encoding='latin1')
     return all_data, secteur, cours
 
 
 def date_derniers_cours():
-    _, _, cours = charger_donnees_saphir()
+    _, _, cours = charger_donnees()
     return pd.to_datetime(cours['date'], dayfirst=True, errors='coerce').max()
 
 
-def parametres_saphir():
+def parametres_fonds(nom: str, cibles=(40.0, 58.0, 2.0), avec_var: bool = True):
     """Paramètres du fonds dans la barre latérale."""
     with st.sidebar:
-        st.markdown("### Paramètres SAPPHIRE")
+        st.markdown(f"### Paramètres {nom}")
         dateC = st.date_input("Date d'évaluation", value=date.today(), format="DD/MM/YYYY")
         st.caption("Allocation cible (%)")
-        ActionPoids = st.number_input("Actions", min_value=0.0, max_value=100.0, value=40.0, step=0.5, format="%.1f")
-        obligationPoids = st.number_input("Obligations", min_value=0.0, max_value=100.0, value=58.0, step=0.5, format="%.1f")
-        liquiditePoids = st.number_input("Liquidités", min_value=0.0, max_value=100.0, value=2.0, step=0.5, format="%.1f")
+        ActionPoids = st.number_input("Actions", min_value=0.0, max_value=100.0, value=cibles[0], step=0.5, format="%.1f")
+        obligationPoids = st.number_input("Obligations", min_value=0.0, max_value=100.0, value=cibles[1], step=0.5, format="%.1f")
+        liquiditePoids = st.number_input("Liquidités", min_value=0.0, max_value=100.0, value=cibles[2], step=0.5, format="%.1f")
 
         total = ActionPoids + obligationPoids + liquiditePoids
         if abs(total - 100) > 1e-6:
@@ -46,11 +49,13 @@ def parametres_saphir():
             format="%.1f", help="Écart maximal toléré entre l'allocation actuelle et la cible.",
         )
 
-        st.caption("Risque")
-        niveau_confiance = st.select_slider(
-            "Niveau de confiance VaR", options=[0.90, 0.95, 0.975, 0.99], value=0.95,
-            format_func=lambda v: f"{v * 100:g} %",
-        )
+        niveau_confiance = 0.95
+        if avec_var:
+            st.caption("Risque")
+            niveau_confiance = st.select_slider(
+                "Niveau de confiance VaR", options=[0.90, 0.95, 0.975, 0.99], value=0.95,
+                format_func=lambda v: f"{v * 100:g} %",
+            )
 
     allocation_cible = {"Action": ActionPoids, "Obligation": obligationPoids, "Liquidité": liquiditePoids}
     return dateC, allocation_cible, tolerance, niveau_confiance
@@ -62,8 +67,16 @@ def statut_allocation(ecart: float, tolerance: float) -> str:
     return "🔻 À vendre" if ecart > 0 else "🔺 À acheter"
 
 
+def parametres_saphir():
+    return parametres_fonds("SAPPHIRE", (40.0, 58.0, 2.0))
+
+
 def resume_saphir(dateC, allocation_cible, tolerance=1.0):
-    all_data, secteur, cours = charger_donnees_saphir()
+    resume_fonds(FICHIER_SAPHIR, dateC, allocation_cible, tolerance)
+
+
+def resume_fonds(fichier, dateC, allocation_cible, tolerance=1.0):
+    all_data, secteur, cours = charger_donnees(fichier)
     Action = all_data['Action']
     Banque = all_data['Banque']
     obligation = all_data['Obligations'].fillna(0)
@@ -104,8 +117,13 @@ def resume_saphir(dateC, allocation_cible, tolerance=1.0):
               help=f"Montant exact : {fcfa(actifs_sous_gestion)}")
     k2.metric("Performance du fonds", pct(performance_fond, signe=True),
               delta=fcfa(plus_ou_moins_fond), border=True)
-    k3.metric("Performance Actions", pct(performance_action, signe=True),
-              delta=fcfa(plus_ou_moins_Action), border=True)
+    if valorisation.sum() > 0:
+        k3.metric("Performance Actions", pct(performance_action, signe=True),
+                  delta=fcfa(plus_ou_moins_Action), border=True)
+    else:  # fonds sans actions : on montre la trésorerie à la place
+        montant_liq = liquidite['Solde'].sum()
+        k3.metric("Liquidités", millions(montant_liq), border=True,
+                  help=f"Montant exact : {fcfa(montant_liq)}")
     k4.metric("Performance Obligations", pct(performance_obligation, signe=True),
               delta=fcfa(plus_ou_moins_Obligation), border=True)
 

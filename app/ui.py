@@ -20,7 +20,9 @@ def fcfa(x: float) -> str:
 
 
 def millions(x: float) -> str:
-    """117386564 -> '117,39 M FCFA'"""
+    """117386564 -> '117,39 M FCFA' ; au-delà du milliard -> '252,33 Md FCFA'"""
+    if abs(x) >= 1e9:
+        return f"{x / 1e9:,.2f}".replace(",", " ").replace(".", ",") + " Md FCFA"
     return f"{x / 1e6:,.2f}".replace(",", " ").replace(".", ",") + " M FCFA"
 
 
@@ -53,6 +55,7 @@ def entete(titre: str, sous_titre: str, date_donnees) -> None:
 
 
 def donut_allocation(df: pd.DataFrame, noms: str, valeurs: str, titre: str = "") -> go.Figure:
+    df = df[df[valeurs] > 0.005]  # pas de part vide (ex. 0 % d'actions)
     couleurs = [PALETTE_CLASSES.get(n, GRIS) for n in df[noms]]
     fig = go.Figure(
         go.Pie(
@@ -88,8 +91,10 @@ def barres_h(df: pd.DataFrame, libelle: str, valeur: str, suffixe: str = " %",
         couleurs = [VERT if v >= 0 else ROUGE for v in d[valeur]]
     else:
         couleurs = NAVY
-    textes = [f"{v:+.2f}".replace(".", ",") + suffixe if couleur_par_signe else f"{v:.2f}".replace(".", ",") + suffixe
-              for v in d[valeur]]
+    def _fmt(v):
+        s = f"{v:+,.2f}" if couleur_par_signe else f"{v:,.2f}"
+        return s.replace(",", " ").replace(".", ",") + suffixe
+    textes = [_fmt(v) for v in d[valeur]]
     fig = go.Figure(go.Bar(
         x=d[valeur], y=d[libelle], orientation="h",
         marker_color=couleurs, text=textes, textposition="outside", cliponaxis=False,

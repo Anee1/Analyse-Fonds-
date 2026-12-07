@@ -1,70 +1,87 @@
-import streamlit as st
-import data as data 
 import pandas as pd
-from Metrics import calcul_rendement_moyen, calcul_volume_transaction, rendement_jours
-import plotly.express as px
+import streamlit as st
+
+import data
+from ui import barres_h, fcfa, pct, millions, titre_section
 
 
-def afficher_onglet1():
-
-    st.title("📈 Résumé Des Actions BRVM")
-    with st.expander("⚙️ Configuration des paramtres",expanded=False):
-        col1,col2 = st.columns([1, 1])
-        top_n = col2.number_input("Sélectionnez le nombre des tops titres.", min_value=1, max_value=100, value=12, step=1)
-        moi = col1.number_input("Periode d'anlyse", min_value=1, max_value=100, value=12, step=1)
-
-
-
-    #st.markdown("### ⚙️ Lancer l'analyse")
-    if st.button("🚀 Exécuter ", use_container_width=True, key="run_analysis_G"):
-        st.write("### Liste des top Titres")
-        col1, col2 = st.columns([1.5, 1.5])
-        
-        rendement = calcul_rendement_moyen(data.get_data_total(mois=moi))
-        Volumes = calcul_volume_transaction(data.get_data_total(mois=moi))
-        rendement = rendement.sort_values('rendement',ascending= False)
-
-
-    # Créer le graphique à barres interactif Rendement moyen
-        fig = px.bar(
-            rendement.head(top_n).sort_values('rendement', ascending=True),
-            y='Code_titre',
-            x='rendement',
-            title=f"Top {top_n} titres par rendement",
-            labels={'titre': 'Titre', 'rendement': 'Rendement Periodique'},
-            color='rendement',
-            color_continuous_scale='Viridis',
-            orientation='h',
-            text='rendement'
-        )
-        fig.update_traces(texttemplate='%{text:.2%}', textposition='inside')
+def _synthese_titres(mois: int) -> pd.DataFrame:
+    """Une ligne par titre : dernier cours, variation du jour, performance et liquidité sur la période."""
+    df = data.get_data_total(mois=mois)
+    lignes = []
+    for titre, d in df.groupby('symbole'):
+        d = d.sort_values('date').dropna(subset=['cloture'])
+        if len(d) < 2:
+            continue
+        lignes.append({
+            'Titre': titre,
+            'Dernier cours': d['cloture'].iloc[-1],
+            'Date': d['date'].iloc[-1],
+            'Variation jour (%)': (d['cloture'].iloc[-1] / d['cloture'].iloc[-2] - 1) * 100,
+            'Performance période (%)': (d['cloture'].iloc[-1] / d['cloture'].iloc[0] - 1) * 100,
+            'Volume échangé': d['volume'].sum(),
+            'Valeur échangée (FCFA)': (d['cloture'] * d['volume']).sum(),
+        })
+    return pd.DataFrame(lignes)
 
 
-    # Créer le graphique à barres interactif Volume moyen
-        figV = px.bar(
-            Volumes.head(top_n).sort_values('Volume_moyen', ascending=True),
-            y='Code_titre',
-            x='Volume_moyen',
-            title=f"Top {top_n} titres par volume moyen",
-            labels={'titre': 'Titre', 'Volume_moyen': 'Volume moyen'},
-            color='Volume_moyen',
-            color_continuous_scale='Viridis',
-             orientation='h',
-             text = 'Volume_moyen'
-        )
+def afficher_onglet1(mois: int = 12, top_n: int = 10):
+    synthese = _synthese_titres(mois)
+    if synthese.empty:
+        st.info("Pas de données sur la période choisie.")
+        return
 
-        col1.plotly_chart(fig, use_container_width=True)
-        col2.plotly_chart(figV, use_container_width=True)
+    derniere_date = synthese['Date'].max()
+    du_jour = synthese[synthese['Date'] == derniere_date]
+    hausses = (du_jour['Variation jour (%)'] > 0).sum()
+    baisses = (du_jour['Variation jour (%)'] < 0).sum()
+    meilleur = du_jour.loc[du_jour['Variation jour (%)'].idxmax()]
+    pire = du_jour.loc[du_jour['Variation jour (%)'].idxmin()]
 
-        st.divider()
+    # --- Indicateurs de la dernière séance ---
+    k1, k2, k3, k4 = st.columns(4)
+    k1.metric(f"Séance du {derniere_date:%d/%m/%Y}", f"{hausses} ↑  ·  {baisses} ↓", border=True,
+              help="Nombre de titres en hausse et en baisse sur la dernière séance.")
+    k2.metric("Plus forte hausse", meilleur['Titre'],
+              delta=pct(meilleur['Variation jour (%)'], signe=True), border=True)
+    k3.metric("Plus forte baisse", pire['Titre'],
+              delta=pct(pire['Variation jour (%)'], signe=True), border=True)
+    valeur_totale = synthese['Valeur échangée (FCFA)'].sum()
+    k4.metric(f"Valeur échangée ({mois} mois)", millions(valeur_totale).replace(" FCFA", ""), border=True,
+              help=f"En FCFA. Montant exact : {fcfa(valeur_totale)}")
 
-        st.write("### rendement du jour par titre")
-        rendement = rendement_jours(data.get_data_total(mois=1))
-        st.dataframe(rendement)
-        
-        
-    
+    # --- Palmarès de la période ---
+    g, d = st.columns(2, gap="large")
+    with g:
+        titre_section(f"Meilleures performances – {mois} mois")
+        st.plotly_chart(barres_h(synthese.nlargest(top_n, 'Performance période (%)'),
+                                 'Titre', 'Performance période (%)'), width="stretch", key="top_perf")
+    with d:
+        titre_section(f"Plus fortes baisses – {mois} mois")
+        en_baisse = synthese[synthese['Performance période (%)'] < 0]
+        if en_baisse.empty:
+            st.info("Aucun titre en baisse sur la période.")
+        else:
+            st.plotly_chart(barres_h(en_baisse.nsmallest(top_n, 'Performance période (%)'),
+                                     'Titre', 'Performance période (%)'), width="stretch", key="flop_perf")
 
+    titre_section(f"Titres les plus échangés – {mois} mois (en millions de FCFA)")
+    liquides = synthese.nlargest(top_n, 'Valeur échangée (FCFA)').copy()
+    liquides['Valeur (M FCFA)'] = liquides['Valeur échangée (FCFA)'] / 1e6
+    st.plotly_chart(barres_h(liquides, 'Titre', 'Valeur (M FCFA)', suffixe=" M", couleur_par_signe=False),
+                    width="stretch", key="top_liquide")
 
-
-    
+    # --- Tableau complet ---
+    titre_section("Tous les titres")
+    st.dataframe(
+        synthese.sort_values('Performance période (%)', ascending=False),
+        hide_index=True, width="stretch",
+        column_config={
+            'Dernier cours': st.column_config.NumberColumn(format="localized"),
+            'Date': st.column_config.DateColumn("Dernière cotation", format="DD/MM/YYYY"),
+            'Variation jour (%)': st.column_config.NumberColumn("Variation jour", format="%+.2f %%"),
+            'Performance période (%)': st.column_config.NumberColumn(f"Perf. {mois} mois", format="%+.2f %%"),
+            'Volume échangé': st.column_config.NumberColumn("Titres échangés", format="localized"),
+            'Valeur échangée (FCFA)': st.column_config.NumberColumn(format="localized"),
+        },
+    )
