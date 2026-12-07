@@ -1,6 +1,7 @@
 import streamlit as st
 from Saphir import resume_saphir, parametres_saphir, date_derniers_cours
-from Sapphir_Action import resume_Action
+from Sapphir_Action import resume_Action, load_data
+from performance import afficher_performance
 from Sapphir_Obligation import resume_Obligation
 from Simulation import resume_simulation
 from ui import entete
@@ -22,12 +23,17 @@ entete(
 dateC, allocation_cible, tolerance, niveau_confiance = parametres_saphir()
 
 # --- Onglets ---
-tab_general, tab_action, tab_obligation, tab_simulation = st.tabs(
-    ["Vue générale", "Actions", "Obligations", "Simulation"]
+tab_general, tab_perf, tab_action, tab_obligation, tab_simulation = st.tabs(
+    ["Vue générale", "Performance", "Actions", "Obligations", "Simulation"]
 )
 
 with tab_general:
     resume_saphir(dateC, allocation_cible, tolerance)
+
+with tab_perf:
+    action, secteur, _ = load_data()
+    positions = action.merge(secteur[['SYMBOLE', 'SYMBOLES']], on='SYMBOLE', how='left')
+    afficher_performance(positions)
 
 with tab_action:
     resume_Action(dateC, niveau_confiance)
