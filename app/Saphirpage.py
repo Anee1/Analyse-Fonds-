@@ -1,5 +1,6 @@
 import streamlit as st
-from Saphir import resume_saphir, parametres_saphir, date_derniers_cours
+from Saphir import resume_saphir, parametres_saphir, date_derniers_cours, charger_donnees, FICHIER_SAPHIR
+from conformite import afficher_conformite_sectorielle
 from Sapphir_Action import resume_Action, load_data
 from performance import afficher_performance
 from Sapphir_Obligation import resume_Obligation
@@ -23,12 +24,16 @@ entete(
 dateC, allocation_cible, tolerance, niveau_confiance = parametres_saphir()
 
 # --- Onglets ---
-tab_general, tab_perf, tab_action, tab_obligation, tab_simulation = st.tabs(
-    ["Vue générale", "Performance", "Actions", "Obligations", "Simulation"]
+tab_general, tab_conf, tab_perf, tab_action, tab_obligation, tab_simulation = st.tabs(
+    ["Vue générale", "Conformité", "Performance", "Actions", "Obligations", "Simulation"]
 )
 
 with tab_general:
     resume_saphir(dateC, allocation_cible, tolerance)
+
+with tab_conf:
+    afficher_conformite_sectorielle("saphir", FICHIER_SAPHIR, charger_donnees(FICHIER_SAPHIR), dateC,
+                                    allocation_cible["Action"], tolerance)
 
 with tab_perf:
     action, secteur, _ = load_data()
