@@ -1,11 +1,14 @@
+from pathlib import Path
+
 import streamlit as st
 from Saphir import resume_fonds, parametres_fonds, date_derniers_cours, composition_fonds
 from Sapphir_Obligation import afficher_obligations
 from ui import entete, NOMS_FONDS
 
 NOM = NOMS_FONDS["diamond"]
+DATA = Path(__file__).parent / "data"  # chemins indépendants du dossier de lancement
 
-FICHIER_DIAMOND = "data/Portefeuille DIAMOND 26092025.xlsx"
+FICHIER_DIAMOND = str(DATA / "Portefeuille DIAMOND 26092025.xlsx")
 
 # --- Configuration générale de la page ---
 st.set_page_config(

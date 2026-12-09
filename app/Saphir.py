@@ -13,16 +13,20 @@ from data_saphir import (
 from ui import fcfa, millions, pct, en_nombre, donut_allocation
 from conformite import decision, phrase_decision
 
+from pathlib import Path
 
-FICHIER_SAPHIR = 'data/Classeur1.xlsx'
+DATA = Path(__file__).parent / "data"  # chemins indépendants du dossier de lancement
+
+
+FICHIER_SAPHIR = str(DATA / "Classeur1.xlsx")
 
 
 @st.cache_data(show_spinner="Chargement des données…")
 def charger_donnees(fichier: str = FICHIER_SAPHIR):
     """Lit les fichiers une seule fois (mis en cache)."""
     all_data = pd.read_excel(fichier, sheet_name=None)
-    secteur = pd.read_csv('data/Actions _BRVM.csv', sep=';', encoding='latin1')
-    cours = pd.read_csv('data/data_Action.csv', sep=';', encoding='latin1')
+    secteur = pd.read_csv(str(DATA / "Actions _BRVM.csv"), sep=';', encoding='latin1')
+    cours = pd.read_csv(str(DATA / "data_Action.csv"), sep=';', encoding='latin1')
     return all_data, secteur, cours
 
 

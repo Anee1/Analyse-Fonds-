@@ -10,14 +10,18 @@ from Metrics import stat, VaR_historique, volatilite_portefeuille
 from ui import fcfa, millions, pct, en_nombre, barres_h, courbe, titre_section
 from conformite import plan_actions
 
+from pathlib import Path
+
+DATA = Path(__file__).parent / "data"  # chemins indépendants du dossier de lancement
+
 JOURS_BOURSE = 252
 
 
 @st.cache_data(show_spinner="Chargement des données…")
 def load_data():
-    all_data = pd.read_excel('data/Classeur1.xlsx', sheet_name=None)
-    secteur = pd.read_csv('data/Actions _BRVM.csv', sep=';', encoding='latin1')
-    cours = pd.read_csv('data/data_Action.csv', sep=';', decimal=',', encoding='latin1')
+    all_data = pd.read_excel(str(DATA / "Classeur1.xlsx"), sheet_name=None)
+    secteur = pd.read_csv(str(DATA / "Actions _BRVM.csv"), sep=';', encoding='latin1')
+    cours = pd.read_csv(str(DATA / "data_Action.csv"), sep=';', decimal=',', encoding='latin1')
     return all_data['Action'], secteur, cours
 
 

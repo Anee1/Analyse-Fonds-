@@ -5,13 +5,17 @@ from Simul import monte_carlo_portefeuille, Data_portefeuille
 
 from datetime import date
 
+from pathlib import Path
+
+DATA = Path(__file__).parent / "data"  # chemins indépendants du dossier de lancement
+
 def resume_simulation():
 
     # --- Chargement des données ---
   
-    all_data = pd.read_excel('data/Classeur1.xlsx', sheet_name=None)
-    secteur = pd.read_csv('data/Actions _BRVM.csv', sep=';', encoding='latin1')
-    cours = pd.read_csv('data/data_Action.csv', sep=';', encoding='latin1')
+    all_data = pd.read_excel(str(DATA / "Classeur1.xlsx"), sheet_name=None)
+    secteur = pd.read_csv(str(DATA / "Actions _BRVM.csv"), sep=';', encoding='latin1')
+    cours = pd.read_csv(str(DATA / "data_Action.csv"), sep=';', encoding='latin1')
 
     Action = all_data['Action']
     Banque = all_data['Banque']

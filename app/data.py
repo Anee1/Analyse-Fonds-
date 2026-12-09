@@ -1,7 +1,11 @@
 import pandas as pd
 import streamlit as st
 
-DATA_FILE = 'data/data_Action.csv'
+from pathlib import Path
+
+DATA = Path(__file__).parent / "data"  # chemins indépendants du dossier de lancement
+
+DATA_FILE = str(DATA / "data_Action.csv")
 
 
 @st.cache_data(show_spinner="Chargement des cours…")

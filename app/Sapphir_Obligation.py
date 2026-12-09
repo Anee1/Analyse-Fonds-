@@ -5,6 +5,10 @@ from data_saphir import saphir_obligation
 from ui import fcfa, millions, pct, barres_h, titre_section
 from conformite import plan_obligations
 
+from pathlib import Path
+
+DATA = Path(__file__).parent / "data"  # chemins indépendants du dossier de lancement
+
 
 @st.cache_data(show_spinner="Chargement des données…")
 def charger_obligations(fichier: str) -> pd.DataFrame:
@@ -82,5 +86,5 @@ def afficher_obligations(fichier: str, dateC, cle: str, fonds=None, cible_oblig_
 
 
 def resume_Obligation(dateC, fonds=None, cible_oblig_pct=None, tolerance=1.0):
-    afficher_obligations("data/Classeur1.xlsx", dateC, cle="saphir", fonds=fonds,
+    afficher_obligations(str(DATA / "Classeur1.xlsx"), dateC, cle="saphir", fonds=fonds,
                          cible_oblig_pct=cible_oblig_pct, tolerance=tolerance)
